@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { supabase } from '../../../lib/supabase';
+import { sincronizarRealtime, supabase, supabaseUrl } from '../../../lib/supabase';
+import { getToken, setToken, USA_API_MYSQL, vencimientoToken } from '../../../lib/sesion';
 import { ADMIN_PUBLIC_COLUMNS } from '../../../services/database/admins.service';
 import { getUserAreaIds, getUserModules } from '../../../services/database/permissions.service';
 import { hasAccess, normalizeRole, type Access, type ModuleKey, type ModulePermissions, type Role } from '../modules';
@@ -44,6 +45,11 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
  */
 function readStoredUser(): AdminUser | null {
   try {
+    // Con la API MySQL la sesión vale mientras el token no venza
+    if (USA_API_MYSQL && !getToken()) {
+      localStorage.removeItem(STORAGE_KEY);
+      return null;
+    }
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
     const { password, ...user } = JSON.parse(raw) as AdminUser & { password?: string };
@@ -86,6 +92,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [user, reloadPermissions]);
 
   const login = useCallback(async (email: string, password: string) => {
+    if (USA_API_MYSQL) return loginApiMysql(email, password);
     try {
       // La contraseña se compara en el servidor, pero no se devuelve
       const { data, error } = await supabase
@@ -113,14 +120,57 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, []);
 
+  /** API MySQL: la API verifica la contraseña (cifrada) y devuelve un token de sesión */
+  const loginApiMysql = async (email: string, password: string) => {
+    try {
+      const res = await fetch(`${supabaseUrl}/auth/v1/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        return { success: false, message: res.status === 401 ? 'Email o contraseña incorrectos' : body.message ?? 'No se pudo iniciar sesión' };
+      }
+      setToken(body.token);
+      sincronizarRealtime();
+      const sessionUser = body.user as AdminUser;
+      setUser(sessionUser);
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(sessionUser));
+      } catch {
+        // Sin almacenamiento disponible: la sesión dura hasta recargar
+      }
+      return { success: true, message: 'Inicio de sesión exitoso' };
+    } catch (error) {
+      console.error('Error:', error);
+      return { success: false, message: 'Error al conectar con el servidor' };
+    }
+  };
+
   const logout = useCallback(() => {
     setUser(null);
+    setToken(null);
+    sincronizarRealtime();
     try {
       localStorage.removeItem(STORAGE_KEY);
     } catch {
       // ignorar
     }
   }, []);
+
+  // API MySQL: al vencer el token se cierra la sesión
+  useEffect(() => {
+    if (!USA_API_MYSQL || !user) return;
+    const token = getToken();
+    const exp = token ? vencimientoToken(token) : null;
+    if (!exp) {
+      logout();
+      return;
+    }
+    const timer = setTimeout(logout, Math.max(0, Math.min(exp * 1000 - Date.now(), 2 ** 31 - 1)));
+    return () => clearTimeout(timer);
+  }, [user, logout]);
 
   const role = user ? normalizeRole(user.role) : null;
 

@@ -116,9 +116,9 @@ const GestionUsuarios: React.FC = () => {
       const email = form.email.trim().toLowerCase();
 
       if (!form.name.trim() || !email) throw new Error('El nombre y el email son obligatorios.');
-      if (isNew && form.password.trim().length < 6) throw new Error('La contraseña debe tener al menos 6 caracteres.');
-      if (!isNew && form.password && form.password.trim().length < 6)
-        throw new Error('La nueva contraseña debe tener al menos 6 caracteres.');
+      if (isNew && form.password.trim().length < 8) throw new Error('La contraseña debe tener al menos 8 caracteres.');
+      if (!isNew && form.password && form.password.trim().length < 8)
+        throw new Error('La nueva contraseña debe tener al menos 8 caracteres.');
       if (await isEmailTaken(email, id)) throw new Error('Ya existe una cuenta con ese email.');
 
       const input = {

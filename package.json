@@ -17,7 +17,8 @@
     "deploy:docker": "bash scripts/deploy-docker.sh",
     "clean": "bash scripts/clean-project.sh",
     "clean:deep": "bash scripts/clean-project.sh --deep",
-    "dev:mysql": "vite --mode mysql"
+    "dev:mysql": "vite --mode mysql",
+    "build:mysql": "tsc -b && vite build --mode produccion"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.80.0",
