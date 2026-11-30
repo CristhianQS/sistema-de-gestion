@@ -388,91 +388,61 @@ const ChatbotAsistente: React.FC = () => {
   };
 
   const handleProblema = async (problema: string) => {
-    if (!aiEnabled) {
-      // Si no hay IA, mostrar lista de áreas
-      setConversationState({
-        ...conversationState,
-        step: 'waiting_area'
-      });
-
-      const areasTexto = areas.map((area, index) =>
-        `${index + 1}. ${area.name}`
-      ).join('\n');
-
-      addBotMessage(`Entiendo. ¿En qué área necesitas ayuda?\n\n${areasTexto}\n\nEscribe el número del área.`);
-      return;
-    }
-
-    // Usar IA para detectar el área automáticamente
     setIsTyping(true);
-    addBotMessage('Déjame analizar tu problema... 🤔');
 
+    // Cargar campos personalizados para mejorar la clasificación local o con IA.
+    let areaFieldsMap: Map<number, AreaField[]> | undefined;
     try {
-      // Cargar todos los campos de las áreas para ayudar a la detección
-      let areaFieldsMap: Map<number, AreaField[]> | undefined;
-      try {
-        areaFieldsMap = await getAllAreaFields();
+      areaFieldsMap = await getAllAreaFields();
 
-        // Expandir las opciones de campos SELECT que usan selection_options
-        for (const [areaId, fields] of areaFieldsMap) {
-          for (const field of fields) {
-            if (field.field_type === 'select' && field.options) {
-              // Verificar si NO es un JSON array (es un nombre de grupo)
-              try {
-                const parsed = JSON.parse(field.options);
-                if (!Array.isArray(parsed)) {
-                  // Es un string, no JSON, cargar opciones de selection_options
-                  const { data: selectionOpts } = await supabase
-                    .from('selection_options')
-                    .select('option_value, option_label')
-                    .eq('area_id', areaId)
-                    .eq('group_name', field.options)
-                    .order('order_index');
+      for (const [areaId, fields] of areaFieldsMap) {
+        for (const field of fields) {
+          if (field.field_type === 'select' && field.options) {
+            let parsed: unknown = null;
+            try {
+              parsed = JSON.parse(field.options);
+            } catch {
+              parsed = null;
+            }
 
-                  if (selectionOpts && selectionOpts.length > 0) {
-                    // Reemplazar con JSON array de opciones
-                    const optionsArray = selectionOpts.map(opt => opt.option_label);
-                    field.options = JSON.stringify(optionsArray);
-                  }
-                }
-              } catch {
-                // No es JSON, es un nombre de grupo, cargar opciones
-                const { data: selectionOpts } = await supabase
-                  .from('selection_options')
-                  .select('option_value, option_label')
-                  .eq('area_id', areaId)
-                  .eq('group_name', field.options)
-                  .order('order_index');
+            if (!Array.isArray(parsed)) {
+              const { data: selectionOpts } = await supabase
+                .from('selection_options')
+                .select('option_value, option_label')
+                .eq('area_id', areaId)
+                .eq('group_name', field.options)
+                .order('order_index');
 
-                if (selectionOpts && selectionOpts.length > 0) {
-                  // Reemplazar con JSON array de opciones
-                  const optionsArray = selectionOpts.map(opt => opt.option_label);
-                  field.options = JSON.stringify(optionsArray);
-                }
+              if (selectionOpts && selectionOpts.length > 0) {
+                field.options = JSON.stringify(selectionOpts.map(opt => opt.option_label));
               }
             }
           }
         }
-
-        console.log('✅ Campos de áreas cargados para detección:', areaFieldsMap.size, 'áreas');
-      } catch (error) {
-        console.warn('⚠️ No se pudieron cargar campos de áreas, usando solo descripción:', error);
-        areaFieldsMap = undefined;
       }
+    } catch (error) {
+      console.warn('No se pudieron cargar campos de áreas para clasificación:', error);
+      areaFieldsMap = undefined;
+    }
 
-      // Detectar área por palabras clave usando los campos personalizados
-      const areaDetectada = await OpenAIService.detectarAreaPorPalabrasClave(problema, areas, areaFieldsMap);
+    try {
+      const areaDetectada = aiEnabled
+        ? await OpenAIService.detectarAreaPorPalabrasClave(problema, areas, areaFieldsMap)
+        : OpenAIService.detectarAreaLocal(problema, areas, areaFieldsMap);
 
       if (areaDetectada) {
-        // Extraer información completa
-        const informacion = await OpenAIService.extraerInformacionCompleta(problema, areaDetectada.area);
+        const informacion = aiEnabled
+          ? await OpenAIService.extraerInformacionCompleta(problema, areaDetectada.area)
+          : {
+              descripcion: problema.trim(),
+              ubicacion: null,
+              urgencia: 'media' as const,
+              detallesAdicionales: {}
+            };
 
-        // Cargar campos de imagen del área
         const camposImagen = await loadAreaFields(areaDetectada.area.id);
-
         setIsTyping(false);
 
-        // Ahora pedir pabellón
         setConversationState({
           ...conversationState,
           step: 'waiting_pabellon',
@@ -487,7 +457,6 @@ const ChatbotAsistente: React.FC = () => {
           uploadedImages: {}
         });
 
-        // Mostrar pabellones disponibles
         const pabellonesTexto = pabellones.map((pab, index) =>
           `${index + 1}. ${pab.nombre}`
         ).join('\n');
@@ -497,49 +466,38 @@ const ChatbotAsistente: React.FC = () => {
           `📝 ${informacion.descripcion}\n\n` +
           `📍 Ahora, ¿en qué pabellón se encuentra el problema?\n\n` +
           `${pabellonesTexto}\n\n` +
-          `💡 **Escribe el NÚMERO de tu opción** (ejemplo: "1" para ${pabellones[0].nombre})`
+          `💡 **Escribe el NÚMERO de tu opción** (ejemplo: "1" para ${pabellones[0]?.nombre ?? 'el primer pabellón'})`
         );
-      } else {
-        // No se pudo detectar con confianza
-        setIsTyping(false);
-
-        // Reiniciar el estado
-        setConversationState({
-          ...conversationState,
-          step: 'waiting_problem',
-          description: ''
-        });
-
-        addBotMessage(
-          `❌ Lo siento, no logro entender completamente tu inconveniente.\n\n` +
-          `📞 Te recomiendo contactar directamente con nuestra **Mesa de Ayuda**:\n\n` +
-          `📱 **WhatsApp:** 951292515\n\n` +
-          `💡 También puedes intentar describirme tu problema de otra manera, mencionando:\n` +
-          `   - El equipo o lugar específico (proyector, silla, salón, etc.)\n` +
-          `   - Qué está fallando exactamente\n\n` +
-          `¿Quieres intentarlo de nuevo o prefieres contactar a la Mesa de Ayuda?`
-        );
+        return;
       }
-    } catch (error) {
-      console.error('Error al detectar área:', error);
-      setIsTyping(false);
 
-      // Reiniciar el estado
+      setIsTyping(false);
       setConversationState({
         ...conversationState,
-        step: 'waiting_problem',
-        description: ''
+        step: 'waiting_area',
+        description: problema
       });
 
-      addBotMessage(
-        `❌ Lo siento, no logro entender completamente tu inconveniente.\n\n` +
-        `📞 Te recomiendo contactar directamente con nuestra **Mesa de Ayuda**:\n\n` +
-        `📱 **WhatsApp:** 951292515\n\n` +
-        `💡 También puedes intentar describirme tu problema de otra manera, mencionando:\n` +
-        `   - El equipo o lugar específico (proyector, silla, salón, etc.)\n` +
-        `   - Qué está fallando exactamente\n\n` +
-        `¿Quieres intentarlo de nuevo o prefieres contactar a la Mesa de Ayuda?`
-      );
+      const areasTexto = areas.map((area, index) =>
+        `${index + 1}. ${area.name}`
+      ).join('\n');
+
+      addBotMessage(`Entiendo. ¿En qué área necesitas ayuda?\n\n${areasTexto}\n\nEscribe el número del área.`);
+    } catch (error) {
+      console.error('Error al clasificar el problema:', error);
+      setIsTyping(false);
+
+      setConversationState({
+        ...conversationState,
+        step: 'waiting_area',
+        description: problema
+      });
+
+      const areasTexto = areas.map((area, index) =>
+        `${index + 1}. ${area.name}`
+      ).join('\n');
+
+      addBotMessage(`Entiendo. ¿En qué área necesitas ayuda?\n\n${areasTexto}\n\nEscribe el número del área.`);
     }
   };
 

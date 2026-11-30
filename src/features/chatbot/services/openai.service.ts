@@ -602,6 +602,80 @@ Si no estás seguro (confianza < 70%), usa areaIndex: -1`;
 }
 
 /**
+ * Clasificar el área con reglas locales cuando OpenAI no está configurado.
+ */
+export function detectarAreaLocal(
+  mensaje: string,
+  areas: Area[],
+  areasConCampos?: Map<number, AreaField[]>
+): { area: Area; confianza: number } | null {
+  const normalizar = (texto: string) => texto
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9ñ ]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  const texto = normalizar(mensaje);
+  if (!texto) return null;
+
+  let mejor: { area: Area; confianza: number } | null = null;
+
+  for (const area of areas) {
+    let puntuacion = 0;
+    const nombre = normalizar(area.name);
+
+    if (texto.includes(nombre) || nombre.includes(texto)) puntuacion = 100;
+
+    for (const palabra of nombre.split(' ').filter(p => p.length >= 4)) {
+      if (texto.includes(palabra)) puntuacion = Math.max(puntuacion, 90);
+    }
+
+    const descripcion = normalizar(area.description || '');
+    for (const palabra of descripcion.split(' ').filter(p => p.length >= 5)) {
+      if (texto.includes(palabra)) puntuacion = Math.max(puntuacion, 75);
+    }
+
+    const campos = areasConCampos?.get(area.id) || [];
+    for (const campo of campos) {
+      if (campo.field_type !== 'select' || !campo.options) continue;
+
+      try {
+        const opciones = typeof campo.options === 'string'
+          ? JSON.parse(campo.options)
+          : campo.options;
+
+        if (!Array.isArray(opciones)) continue;
+
+        for (const opcion of opciones) {
+          if (typeof opcion !== 'string') continue;
+          const opcionNormalizada = normalizar(opcion);
+          if (!opcionNormalizada || opcionNormalizada === 'default') continue;
+
+          if (texto.includes(opcionNormalizada)) {
+            puntuacion = Math.max(puntuacion, 95);
+          } else {
+            const palabrasClave = opcionNormalizada.split(' ').filter(p => p.length >= 4);
+            if (palabrasClave.some(p => texto.includes(p))) {
+              puntuacion = Math.max(puntuacion, 85);
+            }
+          }
+        }
+      } catch {
+        // Ignorar opciones que no puedan interpretarse como JSON.
+      }
+    }
+
+    if (puntuacion >= 70 && (!mejor || puntuacion > mejor.confianza)) {
+      mejor = { area, confianza: puntuacion };
+    }
+  }
+
+  return mejor;
+}
+
+/**
  * Extraer información completa del problema para el formulario
  *
  * @param mensajeProblema - Descripción del problema

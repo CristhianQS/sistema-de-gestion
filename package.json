@@ -16,7 +16,8 @@
     "deploy:netlify": "bash scripts/deploy-netlify.sh --prod",
     "deploy:docker": "bash scripts/deploy-docker.sh",
     "clean": "bash scripts/clean-project.sh",
-    "clean:deep": "bash scripts/clean-project.sh --deep"
+    "clean:deep": "bash scripts/clean-project.sh --deep",
+    "dev:mysql": "vite --mode mysql"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.80.0",

@@ -252,3 +252,23 @@ Este proyecto está licenciado bajo los términos especificados por la Universid
 ---
 
 **Desarrollado para la Universidad Peruana Unión (UPEU)**
+
+## Modo local con MySQL
+
+La base de datos MySQL y su API están en un proyecto aparte:
+`../sistema-de-gestion-api` (ver su README).
+
+```bash
+# en sistema-de-gestion-api
+npm run db:start     # 1. MySQL
+npm start            # 2. API en http://localhost:3001
+
+# en este proyecto
+npm run dev:mysql    # 3. sistema en http://localhost:5173 usando MySQL
+```
+
+En modo MySQL, BuilderBot puede enviar reportes directamente al webhook local
+`/webhooks/builderbot/report` mediante una URL HTTPS pública (por ejemplo,
+Cloudflare Tunnel). Configura esa URL en la acción HTTP de BuilderBot y conserva
+el encabezado `x-webhook-secret` igual a `BUILDERBOT_WEBHOOK_SECRET` del `.env`
+de `sistema-de-gestion-api`. Mantén MySQL, la API y el túnel activos.
