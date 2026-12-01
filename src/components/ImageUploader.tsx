@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { useSupabaseUpload } from '../hooks/useSupabaseUpload';
+import { useImageUpload } from '../hooks/useImageUpload';
 import { IMAGE_CONFIG } from '../constants';
 
 interface Props {
@@ -12,7 +12,7 @@ interface Props {
   maxSizeMB?: number;
 }
 
-const SupabaseImageUploader: React.FC<Props> = ({
+const ImageUploader: React.FC<Props> = ({
   currentImageUrl,
   onImageUploaded,
   onImageRemoved,
@@ -23,7 +23,7 @@ const SupabaseImageUploader: React.FC<Props> = ({
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [previewUrl, setPreviewUrl] = useState<string | undefined>(currentImageUrl);
-  const { uploadImage, deleteImage, uploading, uploadProgress, error } = useSupabaseUpload();
+  const { uploadImage, deleteImage, uploading, uploadProgress, error } = useImageUpload();
 
   const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -33,7 +33,7 @@ const SupabaseImageUploader: React.FC<Props> = ({
     const localPreview = URL.createObjectURL(file);
     setPreviewUrl(localPreview);
 
-    // Subir a Supabase
+    // Subir al servidor
     const uploadedUrl = await uploadImage(file, { folder, maxSizeMB });
 
     if (uploadedUrl) {
@@ -54,8 +54,8 @@ const SupabaseImageUploader: React.FC<Props> = ({
     const confirmed = window.confirm('¿Eliminar esta imagen?');
     if (!confirmed) return;
 
-    // Si es una URL de Supabase, intentar eliminarla
-    if (previewUrl.includes('supabase.co')) {
+    // Si la imagen está guardada en este servidor, borrarla también
+    if (previewUrl.includes('/uploads/images/')) {
       await deleteImage(previewUrl);
     }
 
@@ -166,11 +166,11 @@ const SupabaseImageUploader: React.FC<Props> = ({
       {/* Información */}
       {!error && !uploading && (
         <p className="text-xs text-gray-500 mt-2">
-          Las imágenes se guardan en Supabase Storage
+          Las imágenes se guardan en el servidor
         </p>
       )}
     </div>
   );
 };
 
-export default SupabaseImageUploader;
+export default ImageUploader;

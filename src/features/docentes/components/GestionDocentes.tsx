@@ -245,9 +245,9 @@ const GestionDocentes: React.FC = () => {
       setImportResults(results);
 
       if (results.errors.length === 0) {
-        setSuccess(`✅ ${results.success} docentes importados correctamente`);
+        setSuccess(`${results.success} docentes importados correctamente`);
       } else {
-        setError(`⚠️ ${results.success} docentes importados, ${results.errors.length} errores`);
+        setError(`${results.success} docentes importados, ${results.errors.length} errores`);
       }
 
       await loadDocentes();
@@ -461,7 +461,7 @@ const GestionDocentes: React.FC = () => {
                         {docente.especialidad || '-'}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <span className={`px-2 py-1 text-xs font-semibold rounded-full ${
+                        <span className={`px-2 py-1 text-xs font-semibold rounded ${
                           docente.estado === 'activo' ? 'bg-green-100 text-green-800' :
                           docente.estado === 'inactivo' ? 'bg-gray-100 text-gray-800' :
                           'bg-brand-100 text-brand-800'

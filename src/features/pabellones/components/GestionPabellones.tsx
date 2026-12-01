@@ -1,6 +1,7 @@
 import React, { Suspense, lazy, useState, useEffect, useCallback } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useModuleAccess } from '../../auth/ModuleAccessContext';
-import { supabase } from '../../../lib/supabase';
+import { api } from '../../../lib/api';
 import { IMAGE_CONFIG } from '../../../constants';
 import { errorMessage } from '../../../utils/errors';
 import { QrCode } from 'lucide-react';
@@ -25,6 +26,9 @@ interface Salon {
 
 const GestionPabellones: React.FC = () => {
   const { canEdit } = useModuleAccess();
+  const queryClient = useQueryClient();
+  // Los pabellones y aulas van en el prompt del bot: revisar si quedó desactualizado
+  const avisarPrompt = () => void queryClient.invalidateQueries({ queryKey: ['prompt-actual'] });
   const [pabellones, setPabellones] = useState<Pabellon[]>([]);
   const [salones, setSalones] = useState<Record<number, Salon[]>>({});
   const [loading, setLoading] = useState(true);
@@ -51,8 +55,8 @@ const GestionPabellones: React.FC = () => {
   const loadPabellones = useCallback(async () => {
     try {
       const [pabRes, salRes] = await Promise.all([
-        supabase.from('pabellones').select('id, nombre, descripcion, imagen_url').order('nombre', { ascending: true }),
-        supabase.from('salones').select('id, pabellon_id, nombre, capacidad, descripcion').order('nombre', { ascending: true }),
+        api.from('pabellones').select('id, nombre, descripcion, imagen_url').order('nombre', { ascending: true }),
+        api.from('salones').select('id, pabellon_id, nombre, capacidad, descripcion').order('nombre', { ascending: true }),
       ]);
       if (pabRes.error) throw pabRes.error;
       if (salRes.error) throw salRes.error;
@@ -76,7 +80,7 @@ const GestionPabellones: React.FC = () => {
 
   const loadSalones = async (pabellonId: number) => {
     try {
-      const { data, error } = await supabase
+      const { data, error } = await api
         .from('salones')
         .select('*')
         .eq('pabellon_id', pabellonId)
@@ -125,7 +129,7 @@ const GestionPabellones: React.FC = () => {
       };
 
       if (editingPabellon) {
-        const { error } = await supabase
+        const { error } = await api
           .from('pabellones')
           .update(pabellonData)
           .eq('id', editingPabellon.id);
@@ -133,7 +137,7 @@ const GestionPabellones: React.FC = () => {
         if (error) throw error;
         setSuccess('Pabellón actualizado correctamente');
       } else {
-        const { error } = await supabase
+        const { error } = await api
           .from('pabellones')
           .insert([pabellonData]);
 
@@ -142,6 +146,8 @@ const GestionPabellones: React.FC = () => {
       }
 
       await loadPabellones();
+
+      avisarPrompt();
       setTimeout(() => {
         setIsModalPabellonOpen(false);
         setSuccess('');
@@ -158,7 +164,7 @@ const GestionPabellones: React.FC = () => {
     }
 
     try {
-      const { error } = await supabase
+      const { error } = await api
         .from('pabellones')
         .delete()
         .eq('id', pabellon.id);
@@ -167,6 +173,7 @@ const GestionPabellones: React.FC = () => {
       
       setSuccess('Pabellón eliminado correctamente');
       await loadPabellones();
+      avisarPrompt();
       setTimeout(() => setSuccess(''), 3000);
     } catch (error) {
       console.error('Error:', error);
@@ -215,7 +222,7 @@ const GestionPabellones: React.FC = () => {
       };
 
       if (editingSalon) {
-        const { error } = await supabase
+        const { error } = await api
           .from('salones')
           .update(salonData)
           .eq('id', editingSalon.id);
@@ -223,7 +230,7 @@ const GestionPabellones: React.FC = () => {
         if (error) throw error;
         setSuccess('Salón actualizado correctamente');
       } else {
-        const { error } = await supabase
+        const { error } = await api
           .from('salones')
           .insert([salonData]);
 
@@ -232,6 +239,8 @@ const GestionPabellones: React.FC = () => {
       }
 
       await loadSalones(selectedPabellon.id);
+
+      avisarPrompt();
       setTimeout(() => {
         setIsModalSalonOpen(false);
         setSuccess('');
@@ -248,7 +257,7 @@ const GestionPabellones: React.FC = () => {
     }
 
     try {
-      const { error } = await supabase
+      const { error } = await api
         .from('salones')
         .delete()
         .eq('id', salon.id);
@@ -257,6 +266,7 @@ const GestionPabellones: React.FC = () => {
       
       setSuccess('Salón eliminado correctamente');
       await loadSalones(salon.pabellon_id);
+      avisarPrompt();
       setTimeout(() => setSuccess(''), 3000);
     } catch (error) {
       console.error('Error:', error);

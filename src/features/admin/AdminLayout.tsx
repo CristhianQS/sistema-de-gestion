@@ -6,18 +6,19 @@ import { MODULES, MODULE_BY_KEY, type ModuleKey } from '../auth/modules';
 import { MODULE_VIEWS } from './moduleRegistry';
 import NotificationBell from '../notifications/components/NotificationBell';
 import NotificationPermissionBanner from '../notifications/components/NotificationPermissionBanner';
+import AvisoPromptBot from '../chatbot/components/AvisoPromptBot';
 import { Spinner } from '../../components/ui';
 import BrandLogo from '../../components/BrandLogo';
 import UserMenu from './UserMenu';
 
 const navClass = ({ isActive }: { isActive: boolean }) =>
-  `relative flex items-center gap-3 rounded-full px-3.5 py-2 text-sm transition-colors ${
+  `flex items-center gap-3 border-l-[3px] px-4 py-2 text-sm ${
     isActive
-      ? 'glass-dark font-medium text-white'
-      : 'text-brand-100 hover:bg-white/5 hover:text-white'
+      ? 'border-accent bg-white/10 font-semibold text-white'
+      : 'border-transparent text-brand-100 hover:bg-white/5 hover:text-white'
   }`;
 
-/** Panel único: barra lateral con los módulos permitidos y el contenido a la derecha */
+/** Panel: barra lateral con los módulos permitidos y el contenido a la derecha */
 const AdminLayout: React.FC = () => {
   const { user, can, loading } = useAuth();
   const { pathname } = useLocation();
@@ -26,17 +27,18 @@ const AdminLayout: React.FC = () => {
   const visibleModules = MODULES.filter((m) => can(m.key));
   const moduleKey = pathname.split('/')[2] as ModuleKey | undefined;
   const current = moduleKey ? MODULE_BY_KEY.get(moduleKey) : undefined;
+  const veBot = can('chatbot') || can('whatsapp');
 
   const sidebar = (
-    <nav className="flex h-full flex-col overflow-hidden rounded-[28px] bg-campus-glow px-2.5 py-4 shadow-xl" aria-label="Módulos">
-      <div className="mb-6 px-2">
+    <nav className="flex h-full flex-col bg-brand-950" aria-label="Módulos">
+      <div className="border-b border-white/10 px-4 py-4">
         <BrandLogo />
       </div>
-      <p className="mb-2 px-3 text-[11px] font-medium text-brand-300">Módulos</p>
-      <div className="flex-1 space-y-0.5 overflow-y-auto">
+      <div className="flex-1 overflow-y-auto py-3">
         <NavLink to="/admin" end className={navClass} onClick={() => setMenuOpen(false)}>
           <Home className="h-4 w-4" /> Inicio
         </NavLink>
+        <p className="mb-1 mt-4 px-4 text-[11px] font-semibold uppercase tracking-wider text-brand-300">Módulos</p>
         {visibleModules.map((m) => {
           const Icon = MODULE_VIEWS[m.key].icon;
           return (
@@ -46,28 +48,27 @@ const AdminLayout: React.FC = () => {
           );
         })}
       </div>
-      <p className="px-3 pt-4 text-[11px] text-brand-300">Campus Juliaca</p>
+      <p className="border-t border-white/10 px-4 py-3 text-xs text-brand-300">Campus Juliaca</p>
     </nav>
   );
 
   return (
-    <div className="min-h-screen bg-campus-soft">
+    <div className="min-h-screen bg-paper">
       {/* Barra lateral fija en escritorio */}
-      <aside className="fixed inset-y-3 left-3 hidden w-56 lg:block">{sidebar}</aside>
+      <aside className="fixed inset-y-0 left-0 hidden w-60 lg:block">{sidebar}</aside>
 
       {/* Menú deslizable en móvil */}
       {menuOpen ? (
         <div className="fixed inset-0 z-40 lg:hidden">
           <div className="absolute inset-0 bg-slate-900/50" onClick={() => setMenuOpen(false)} />
-          <aside className="relative h-full w-60 p-3">{sidebar}</aside>
+          <aside className="relative h-full w-64">{sidebar}</aside>
         </div>
       ) : null}
 
-      <div className="lg:pl-[15.5rem]">
-        <div className="sticky top-0 z-30 px-3 pt-3 sm:px-4">
-        <header className="glass-light flex h-14 items-center gap-3 rounded-full px-3 sm:px-4">
+      <div className="lg:pl-60">
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-slate-300 bg-white px-3 sm:px-6">
           <button
-            className="rounded-full p-2 text-slate-600 hover:bg-slate-100 lg:hidden"
+            className="p-2 text-slate-600 hover:bg-slate-100 lg:hidden"
             onClick={() => setMenuOpen((o) => !o)}
             aria-label={menuOpen ? 'Cerrar menú' : 'Abrir menú'}
           >
@@ -77,8 +78,8 @@ const AdminLayout: React.FC = () => {
           {/* Dónde estás */}
           <div className="min-w-0 truncate text-sm">
             <span className="text-slate-500">Panel</span>
-            <span className="mx-1.5 text-slate-300">/</span>
-            <span className="font-medium text-slate-900">{current?.label ?? 'Inicio'}</span>
+            <span className="mx-2 text-slate-300">/</span>
+            <span className="font-semibold text-slate-900">{current?.label ?? 'Inicio'}</span>
           </div>
 
           <div className="ml-auto flex items-center gap-1 sm:gap-2">
@@ -87,7 +88,7 @@ const AdminLayout: React.FC = () => {
             <UserMenu />
           </div>
         </header>
-        </div>
+        {veBot ? <AvisoPromptBot /> : null}
         <NotificationPermissionBanner />
         <main className="mx-auto max-w-[90rem] px-4 py-6 sm:px-6">{loading ? <Spinner /> : <Outlet />}</main>
       </div>

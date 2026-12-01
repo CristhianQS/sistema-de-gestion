@@ -1,5 +1,5 @@
-import { supabase } from '../../lib/supabase';
-import type { AreaSubmission } from '../../lib/supabase';
+import { api } from '../../lib/api';
+import type { AreaSubmission } from '../../lib/api';
 import type { PaginationParams, PaginationResult } from '../../types/pagination';
 import { toPaginationRange, createPaginationResult, DEFAULT_PAGE_SIZE } from '../../types/pagination';
 
@@ -18,7 +18,7 @@ export async function getAllSubmissions(
   const { from, to } = toPaginationRange({ page, pageSize });
 
   // Obtener el conteo total
-  const { count, error: countError } = await supabase
+  const { count, error: countError } = await api
     .from('area_submissions')
     .select('*', { count: 'exact', head: true });
 
@@ -28,7 +28,7 @@ export async function getAllSubmissions(
   }
 
   // Obtener los datos paginados ordenados por prioridad primero
-  const { data, error } = await supabase
+  const { data, error } = await api
     .from('area_submissions')
     .select(`
       *,
@@ -52,7 +52,7 @@ export async function getAllSubmissions(
  * @deprecated Usar getAllSubmissions con parámetros de paginación
  */
 export async function getAllSubmissionsUnpaginated(): Promise<AreaSubmission[]> {
-  const { data, error } = await supabase
+  const { data, error } = await api
     .from('area_submissions')
     .select(`
       *,
@@ -73,7 +73,7 @@ export async function getAllSubmissionsUnpaginated(): Promise<AreaSubmission[]> 
  * Todos los reportes de un área, sin paginar (filtrado en el servidor)
  */
 export async function getSubmissionsByAreaUnpaginated(areaId: number): Promise<AreaSubmission[]> {
-  const { data, error } = await supabase
+  const { data, error } = await api
     .from('area_submissions')
     .select(`
       *,
@@ -95,7 +95,7 @@ export async function getSubmissionsByAreaUnpaginated(areaId: number): Promise<A
  * Obtener reporte por ID
  */
 export async function getSubmissionById(id: number): Promise<AreaSubmission | null> {
-  const { data, error } = await supabase
+  const { data, error } = await api
     .from('area_submissions')
     .select(`
       *,
@@ -127,7 +127,7 @@ export async function getSubmissionsByArea(
   const { from, to } = toPaginationRange({ page, pageSize });
 
   // Obtener el conteo total
-  const { count, error: countError } = await supabase
+  const { count, error: countError } = await api
     .from('area_submissions')
     .select('*', { count: 'exact', head: true })
     .eq('area_id', areaId);
@@ -138,7 +138,7 @@ export async function getSubmissionsByArea(
   }
 
   // Obtener los datos paginados
-  const { data, error } = await supabase
+  const { data, error } = await api
     .from('area_submissions')
     .select(`
       *,
@@ -169,7 +169,7 @@ export async function getSubmissionsByStudentCode(
   const { from, to } = toPaginationRange({ page, pageSize });
 
   // Obtener el conteo total
-  const { count, error: countError } = await supabase
+  const { count, error: countError } = await api
     .from('area_submissions')
     .select('*', { count: 'exact', head: true })
     .eq('codigo_alumno', codigoAlumno);
@@ -180,7 +180,7 @@ export async function getSubmissionsByStudentCode(
   }
 
   // Obtener los datos paginados
-  const { data, error } = await supabase
+  const { data, error } = await api
     .from('area_submissions')
     .select(`
       *,
@@ -203,7 +203,7 @@ export async function getSubmissionsByStudentCode(
  * Obtener reportes por estado
  */
 export async function getSubmissionsByStatus(status: 'pending' | 'in_progress' | 'completed'): Promise<AreaSubmission[]> {
-  const { data, error } = await supabase
+  const { data, error } = await api
     .from('area_submissions')
     .select(`
       *,
@@ -227,7 +227,7 @@ export async function getSubmissionsByStatus(status: 'pending' | 'in_progress' |
 export async function createSubmission(
   submission: Omit<AreaSubmission, 'id' | 'created_at' | 'updated_at'>
 ): Promise<AreaSubmission> {
-  const { data, error } = await supabase
+  const { data, error } = await api
     .from('area_submissions')
     .insert([submission])
     .select(`
@@ -252,7 +252,7 @@ export async function updateSubmission(
   id: number,
   updates: Partial<Omit<AreaSubmission, 'id' | 'created_at'>>
 ): Promise<AreaSubmission> {
-  const { data, error } = await supabase
+  const { data, error } = await api
     .from('area_submissions')
     .update(updates)
     .eq('id', id)
@@ -286,7 +286,7 @@ export async function updateSubmissionStatus(
  * Eliminar reporte
  */
 export async function deleteSubmission(id: number): Promise<void> {
-  const { error } = await supabase
+  const { error } = await api
     .from('area_submissions')
     .delete()
     .eq('id', id);
@@ -304,7 +304,7 @@ export async function getRecentSubmissions(days: number = 7): Promise<AreaSubmis
   const fechaLimite = new Date();
   fechaLimite.setDate(fechaLimite.getDate() - days);
 
-  const { data, error } = await supabase
+  const { data, error } = await api
     .from('area_submissions')
     .select(`
       *,
@@ -327,7 +327,7 @@ export async function getRecentSubmissions(days: number = 7): Promise<AreaSubmis
  * Filtra reportes que tienen el flag ia_enabled en su metadata
  */
 export async function getAIGeneratedSubmissions(): Promise<AreaSubmission[]> {
-  const { data, error } = await supabase
+  const { data, error } = await api
     .from('area_submissions')
     .select(`
       *,
@@ -356,7 +356,7 @@ export async function countSubmissionsByStatus(): Promise<{
   total: number;
 }> {
   // Una sola query obteniendo solo el campo status
-  const { data, error } = await supabase
+  const { data, error } = await api
     .from('area_submissions')
     .select('status');
 
@@ -389,7 +389,7 @@ export async function markAsReviewed(
   submissionId: number,
   reviewedBy: string
 ): Promise<void> {
-  const { error } = await supabase.rpc('mark_report_as_reviewed', {
+  const { error } = await api.rpc('mark_report_as_reviewed', {
     p_submission_id: submissionId,
     p_reviewed_by: reviewedBy
   });
@@ -404,7 +404,7 @@ export async function markAsReviewed(
  * Obtener conteo de reportes no revisados por área
  */
 export async function getUnreviewedCountByArea(areaId: number): Promise<number> {
-  const { data, error } = await supabase.rpc('get_unreviewed_count_by_area', {
+  const { data, error } = await api.rpc('get_unreviewed_count_by_area', {
     p_area_id: areaId
   });
 
@@ -420,7 +420,7 @@ export async function getUnreviewedCountByArea(areaId: number): Promise<number> 
  * Obtener todos los reportes no revisados
  */
 export async function getUnreviewedSubmissions(): Promise<AreaSubmission[]> {
-  const { data, error } = await supabase
+  const { data, error } = await api
     .from('area_submissions')
     .select(`
       *,
@@ -449,7 +449,7 @@ export async function getDocenteSubmissions(
   const { from, to } = toPaginationRange({ page, pageSize });
 
   // Obtener el conteo total
-  const { count, error: countError } = await supabase
+  const { count, error: countError } = await api
     .from('area_submissions')
     .select('*', { count: 'exact', head: true })
     .eq('es_docente', true);
@@ -460,7 +460,7 @@ export async function getDocenteSubmissions(
   }
 
   // Obtener los datos paginados
-  const { data, error } = await supabase
+  const { data, error } = await api
     .from('area_submissions')
     .select(`
       *,
@@ -490,7 +490,7 @@ export async function getAllSubmissionsWithPriority(
   const { from, to } = toPaginationRange({ page, pageSize });
 
   // Obtener el conteo total
-  const { count, error: countError } = await supabase
+  const { count, error: countError } = await api
     .from('area_submissions')
     .select('*', { count: 'exact', head: true });
 
@@ -500,7 +500,7 @@ export async function getAllSubmissionsWithPriority(
   }
 
   // Obtener los datos paginados con orden de prioridad
-  const { data, error } = await supabase
+  const { data, error } = await api
     .from('area_submissions')
     .select(`
       *,
@@ -538,7 +538,7 @@ export async function createDocenteSubmission(
     prioridad: 'alta' as const,
   };
 
-  const { data, error } = await supabase
+  const { data, error } = await api
     .from('area_submissions')
     .insert([submissionData])
     .select(`

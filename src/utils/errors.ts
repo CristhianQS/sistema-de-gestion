@@ -1,6 +1,6 @@
 /**
  * Helpers para leer errores de `catch` sin usar `any`. Funcionan con Error,
- * errores de Supabase (PostgrestError, con code/details/hint) y strings.
+ * errores de la API (objetos con message/code/details/hint) y strings.
  */
 type ErrorLike = { message?: unknown; code?: unknown; details?: unknown; hint?: unknown };
 

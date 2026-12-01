@@ -1,4 +1,4 @@
-import { supabase } from '../../lib/supabase';
+import { api } from '../../lib/api';
 
 /**
  * Servicio de acceso a datos para Pabellones y Salones
@@ -31,7 +31,7 @@ export interface Salon {
  * Obtener todos los pabellones
  */
 export async function getAllPabellones(): Promise<Pabellon[]> {
-  const { data, error } = await supabase
+  const { data, error } = await api
     .from('pabellones')
     .select('*')
     .order('nombre', { ascending: true });
@@ -48,7 +48,7 @@ export async function getAllPabellones(): Promise<Pabellon[]> {
  * Obtener pabellón por ID
  */
 export async function getPabellonById(id: number): Promise<Pabellon | null> {
-  const { data, error } = await supabase
+  const { data, error } = await api
     .from('pabellones')
     .select('*')
     .eq('id', id)
@@ -69,7 +69,7 @@ export async function getPabellonById(id: number): Promise<Pabellon | null> {
  * Crear nuevo pabellón
  */
 export async function createPabellon(pabellon: Omit<Pabellon, 'id' | 'created_at'>): Promise<Pabellon> {
-  const { data, error } = await supabase
+  const { data, error } = await api
     .from('pabellones')
     .insert([pabellon])
     .select()
@@ -90,7 +90,7 @@ export async function updatePabellon(
   id: number,
   updates: Partial<Omit<Pabellon, 'id' | 'created_at'>>
 ): Promise<Pabellon> {
-  const { data, error } = await supabase
+  const { data, error } = await api
     .from('pabellones')
     .update(updates)
     .eq('id', id)
@@ -109,7 +109,7 @@ export async function updatePabellon(
  * Eliminar pabellón
  */
 export async function deletePabellon(id: number): Promise<void> {
-  const { error } = await supabase
+  const { error } = await api
     .from('pabellones')
     .delete()
     .eq('id', id);
@@ -128,7 +128,7 @@ export async function deletePabellon(id: number): Promise<void> {
  * Obtener todos los salones con información del pabellón
  */
 export async function getAllSalones(): Promise<Salon[]> {
-  const { data, error } = await supabase
+  const { data, error } = await api
     .from('salones')
     .select(`
       *,
@@ -149,7 +149,7 @@ export async function getAllSalones(): Promise<Salon[]> {
  * Esta es la función más usada en el chatbot
  */
 export async function getSalonesByPabellon(pabellonId: number): Promise<Salon[]> {
-  const { data, error } = await supabase
+  const { data, error } = await api
     .from('salones')
     .select(`
       *,
@@ -170,7 +170,7 @@ export async function getSalonesByPabellon(pabellonId: number): Promise<Salon[]>
  * Obtener salón por ID
  */
 export async function getSalonById(id: number): Promise<Salon | null> {
-  const { data, error } = await supabase
+  const { data, error } = await api
     .from('salones')
     .select(`
       *,
@@ -194,7 +194,7 @@ export async function getSalonById(id: number): Promise<Salon | null> {
  * Crear nuevo salón
  */
 export async function createSalon(salon: Omit<Salon, 'id' | 'created_at' | 'pabellon'>): Promise<Salon> {
-  const { data, error } = await supabase
+  const { data, error } = await api
     .from('salones')
     .insert([salon])
     .select(`
@@ -218,7 +218,7 @@ export async function updateSalon(
   id: number,
   updates: Partial<Omit<Salon, 'id' | 'created_at' | 'pabellon'>>
 ): Promise<Salon> {
-  const { data, error } = await supabase
+  const { data, error } = await api
     .from('salones')
     .update(updates)
     .eq('id', id)
@@ -240,7 +240,7 @@ export async function updateSalon(
  * Eliminar salón
  */
 export async function deleteSalon(id: number): Promise<void> {
-  const { error } = await supabase
+  const { error } = await api
     .from('salones')
     .delete()
     .eq('id', id);
@@ -255,7 +255,7 @@ export async function deleteSalon(id: number): Promise<void> {
  * Contar salones por pabellón
  */
 export async function countSalonesByPabellon(pabellonId: number): Promise<number> {
-  const { count, error } = await supabase
+  const { count, error } = await api
     .from('salones')
     .select('*', { count: 'exact', head: true })
     .eq('pabellon_id', pabellonId);

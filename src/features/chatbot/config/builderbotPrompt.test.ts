@@ -1,16 +1,41 @@
 import { describe, expect, it } from 'vitest';
 import { chatbotConfig } from './chatbotPrompts';
-import { AREAS_RESPONSABLES, buildBuilderBotSegments, joinSegments, toWhatsApp } from './builderbotPrompt';
+import {
+  AREAS_EN_REGLAS,
+  areasFaltantesEnReglas,
+  buildBuilderBotSegments,
+  FRASE_FUERA_DE_ALCANCE,
+  FRASE_NO_ENTENDIDO,
+  joinSegments,
+  toWhatsApp,
+  type AreaBot,
+} from './builderbotPrompt';
+
+const AREAS: AreaBot[] = AREAS_EN_REGLAS.map((nombre) => ({ nombre, descripcion: `Descripción de ${nombre}`, instrucciones: 'Pide la ubicación.' }));
 
 describe('builderbotPrompt', () => {
   it('convierte negrita de Markdown al formato de WhatsApp', () => {
     expect(toWhatsApp('Elegiste **Soporte** y **TI**')).toBe('Elegiste *Soporte* y *TI*');
   });
 
-  it('incluye las 10 áreas responsables con su descripción', () => {
-    const areas = buildBuilderBotSegments(chatbotConfig).find((s) => s.key === 'areas')!.text;
-    expect(AREAS_RESPONSABLES).toHaveLength(10);
-    for (const a of AREAS_RESPONSABLES) expect(areas).toContain(`- ${a.nombre} — ${a.descripcion}`);
+  it('arma las áreas y sus campos con los datos del sistema', () => {
+    const segs = buildBuilderBotSegments(chatbotConfig, [], AREAS);
+    const areas = segs.find((s) => s.key === 'areas')!.text;
+    for (const a of AREAS) expect(areas).toContain(`- ${a.nombre} — ${a.descripcion}`);
+    const campos = segs.find((s) => s.key === 'campos')!.text;
+    expect(campos).toContain('MANTENIMIENTO E INFRAESTRUCTURA\n- Pide la ubicación.');
+  });
+
+  it('avisa si las reglas nombran un área que no está en el bot', () => {
+    expect(areasFaltantesEnReglas(AREAS)).toEqual([]);
+    expect(areasFaltantesEnReglas(AREAS.filter((a) => a.nombre !== 'Limpieza'))).toEqual(['Limpieza']);
+    expect(areasFaltantesEnReglas([{ ...AREAS[0], nombre: 'mantenimiento e infraestructura' }, ...AREAS.slice(1)])).toEqual([]);
+  });
+
+  it('incluye las frases fijas para cuando el bot no puede ayudar', () => {
+    const full = joinSegments(buildBuilderBotSegments(chatbotConfig, [], AREAS));
+    expect(full).toContain(FRASE_FUERA_DE_ALCANCE);
+    expect(full).toContain(FRASE_NO_ENTENDIDO);
   });
 
   it('usa los mínimos de validación de la configuración', () => {

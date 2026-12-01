@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useModuleAccess } from '../../auth/ModuleAccessContext';
-import { supabase } from '../../../lib/supabase';
+import { api } from '../../../lib/api';
 import GestionCamposArea from './GestionCamposArea';
-import SupabaseImageUploader from '../../../components/SupabaseImageUploader';
+import ImageUploader from '../../../components/ImageUploader';
 import { FolderOpen, Plus, Edit2, Trash2, X, Save, FileText, Image as ImageIcon } from 'lucide-react';
 import { IMAGE_CONFIG } from '../../../constants';
 import { errorCode, errorMessage } from '../../../utils/errors';
@@ -12,12 +13,15 @@ interface Area {
   name: string;
   description: string | null;
   image_url: string | null;
+  en_bot?: boolean;
+  instrucciones_bot?: string | null;
 }
 
 type ModalMode = 'create' | 'edit' | null;
 
 const GestionAreas: React.FC = () => {
   const { canEdit } = useModuleAccess();
+  const queryClient = useQueryClient();
   const [areas, setAreas] = useState<Area[]>([]);
   const [loading, setLoading] = useState(true);
   const [modalMode, setModalMode] = useState<ModalMode>(null);
@@ -25,7 +29,9 @@ const GestionAreas: React.FC = () => {
   const [formData, setFormData] = useState({
     name: '',
     description: '',
-    image_url: ''
+    image_url: '',
+    en_bot: true,
+    instrucciones_bot: ''
   });
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
@@ -38,7 +44,7 @@ const GestionAreas: React.FC = () => {
 
   const loadAreas = async () => {
     try {
-      const { data, error } = await supabase
+      const { data, error } = await api
         .from('areas')
         .select('*')
         .order('name', { ascending: true });
@@ -69,7 +75,9 @@ const GestionAreas: React.FC = () => {
     setFormData({
       name: '',
       description: '',
-      image_url: ''
+      image_url: '',
+      en_bot: true,
+      instrucciones_bot: ''
     });
     setError('');
     setSuccess('');
@@ -81,7 +89,9 @@ const GestionAreas: React.FC = () => {
     setFormData({
       name: area.name,
       description: area.description || '',
-      image_url: area.image_url || ''
+      image_url: area.image_url || '',
+      en_bot: area.en_bot !== false,
+      instrucciones_bot: area.instrucciones_bot || ''
     });
     setError('');
     setSuccess('');
@@ -90,7 +100,7 @@ const GestionAreas: React.FC = () => {
   const handleCloseModal = () => {
     setModalMode(null);
     setEditingArea(null);
-    setFormData({ name: '', description: '', image_url: '' });
+    setFormData({ name: '', description: '', image_url: '', en_bot: true, instrucciones_bot: '' });
     setError('');
     setSuccess('');
   };
@@ -115,27 +125,32 @@ const GestionAreas: React.FC = () => {
       const areaData = {
         name: formData.name.trim(),
         description: formData.description.trim() || null,
-        image_url: formData.image_url.trim() || null
+        image_url: formData.image_url.trim() || null,
+        en_bot: formData.en_bot,
+        instrucciones_bot: formData.instrucciones_bot.trim() || null
       };
 
       if (modalMode === 'edit' && editingArea) {
-        const { error } = await supabase
+        const { error } = await api
           .from('areas')
           .update(areaData)
           .eq('id', editingArea.id);
 
         if (error) throw error;
-        setSuccess('✅ Área actualizada correctamente');
+        setSuccess('Área actualizada correctamente');
       } else {
-        const { error } = await supabase
+        const { error } = await api
           .from('areas')
           .insert([areaData]);
 
         if (error) throw error;
-        setSuccess('✅ Área creada correctamente');
+        setSuccess('Área creada correctamente');
       }
 
       await loadAreas();
+      // El prompt del bot se arma con las áreas: revisar si BuilderBot quedó desactualizado
+      void queryClient.invalidateQueries({ queryKey: ['prompt-actual'] });
+      void queryClient.invalidateQueries({ queryKey: ['areas-bot'] });
       setTimeout(() => {
         handleCloseModal();
       }, 1000);
@@ -149,7 +164,7 @@ const GestionAreas: React.FC = () => {
 
   const handleDelete = async (area: Area) => {
     try {
-      const { data: users, error: checkError } = await supabase
+      const { data: users, error: checkError } = await api
         .from('admin_user')
         .select('id')
         .eq('area_id', area.id);
@@ -169,14 +184,14 @@ const GestionAreas: React.FC = () => {
         return;
       }
 
-      const { error } = await supabase
+      const { error } = await api
         .from('areas')
         .delete()
         .eq('id', area.id);
 
       if (error) throw error;
 
-      setSuccess('✅ Área eliminada correctamente');
+      setSuccess('Área eliminada correctamente');
       await loadAreas();
       setTimeout(() => setSuccess(''), 3000);
     } catch (error) {
@@ -383,6 +398,39 @@ const GestionAreas: React.FC = () => {
                   />
                 </div>
 
+                {/* Asistente de WhatsApp */}
+                <fieldset className="space-y-3 border border-slate-300 p-4">
+                  <legend className="px-1 text-sm font-semibold text-slate-800">Asistente de WhatsApp</legend>
+                  <label className="flex items-start gap-2 text-sm text-slate-700">
+                    <input
+                      type="checkbox"
+                      checked={formData.en_bot}
+                      onChange={(e) => setFormData({ ...formData, en_bot: e.target.checked })}
+                      className="mt-0.5 h-4 w-4 border-slate-400 text-brand-900 focus:ring-brand-700"
+                      disabled={saving}
+                    />
+                    <span>
+                      <span className="font-medium">Visible en el bot.</span> El bot puede asignar reportes a esta área. La descripción
+                      de arriba le explica qué problemas le corresponden.
+                    </span>
+                  </label>
+                  <div>
+                    <label htmlFor="instrucciones_bot" className="mb-1 block text-sm font-medium text-slate-700">
+                      Qué datos debe pedir el bot
+                    </label>
+                    <textarea
+                      id="instrucciones_bot"
+                      value={formData.instrucciones_bot}
+                      onChange={(e) => setFormData({ ...formData, instrucciones_bot: e.target.value })}
+                      rows={3}
+                      className="w-full resize-y border border-slate-300 px-3 py-2 text-sm focus:border-brand-700 focus:outline-none focus:ring-1 focus:ring-brand-700"
+                      placeholder="Ej.: Pide la ubicación (pabellón y aula)."
+                      disabled={saving || !formData.en_bot}
+                    />
+                    <p className="mt-1 text-xs text-slate-500">Al guardar, el panel te avisará que hay que actualizar el prompt de BuilderBot.</p>
+                  </div>
+                </fieldset>
+
                 {/* Imagen */}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-3 flex items-center gap-2">
@@ -413,7 +461,7 @@ const GestionAreas: React.FC = () => {
                   )}
 
                   {/* Uploader */}
-                  <SupabaseImageUploader
+                  <ImageUploader
                     onImageUploaded={handleImageUpload}
                     currentImageUrl={formData.image_url}
                     folder="area-images"

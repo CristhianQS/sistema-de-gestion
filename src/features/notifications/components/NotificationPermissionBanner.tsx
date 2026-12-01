@@ -32,7 +32,7 @@ const NotificationPermissionBanner: React.FC = () => {
     const granted = await browserNotifications.requestPermission();
 
     if (granted) {
-      console.log('✅ Permisos de notificaciones concedidos');
+      console.log('Permisos de notificaciones concedidos');
 
       // Mostrar notificación de prueba
       browserNotifications.showNotification('¡Notificaciones Activadas!', {
@@ -40,7 +40,7 @@ const NotificationPermissionBanner: React.FC = () => {
         icon: '/logo.png'
       });
     } else {
-      console.log('❌ Permisos de notificaciones denegados');
+      console.log('Permisos de notificaciones denegados');
     }
 
     setRequesting(false);

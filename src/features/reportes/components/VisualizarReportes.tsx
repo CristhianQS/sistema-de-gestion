@@ -1,7 +1,7 @@
 import React, { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlarmClock, BriefcaseBusiness, Clock, FileText, GraduationCap, IdCard, MessageCircle, RefreshCw, Search, Sparkles, Star, X } from 'lucide-react';
-import { supabase } from '../../../lib/supabase';
+import { api } from '../../../lib/api';
 import { duracionCorta, slaDe } from '../sla';
 import { getReportesConArea, updateReporteStatus } from '../services/reportes.service';
 import ModalDetalleReporte from './ModalDetalleReporte';
@@ -145,14 +145,14 @@ const VisualizarReportes: React.FC<Props> = ({ areaIds }) => {
   };
 
   useEffect(() => {
-    const canal = supabase
+    const canal = api
       .channel('reportes-cambios')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'area_submissions' }, () => {
+      .on('cambios', { evento: '*', tabla: 'area_submissions' }, () => {
         queryClient.invalidateQueries({ queryKey: ['reportes'] });
       })
       .subscribe();
     return () => {
-      supabase.removeChannel(canal);
+      api.removeChannel(canal);
     };
   }, [queryClient]);
 
@@ -275,7 +275,7 @@ const VisualizarReportes: React.FC<Props> = ({ areaIds }) => {
       />
 
       {/* Resumen + filtros en un solo bloque */}
-      <section className="glass-light mb-4 rounded-[28px] p-4 sm:p-5">
+      <section className="glass-light mb-4 rounded-md p-4 sm:p-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <div className="flex items-baseline gap-2">
@@ -298,7 +298,7 @@ const VisualizarReportes: React.FC<Props> = ({ areaIds }) => {
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Nombre, DNI, código o área"
-              className="w-full rounded-full border border-slate-200 bg-white/80 py-2.5 pl-10 pr-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-400 focus:outline-none focus:ring-4 focus:ring-brand-500/15 [&::-webkit-search-cancel-button]:hidden"
+              className="w-full rounded border border-slate-200 bg-white/80 py-2.5 pl-10 pr-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-400 focus:outline-none focus:ring-4 focus:ring-brand-500/15 [&::-webkit-search-cancel-button]:hidden"
             />
             {searchTerm ? (
               <button
@@ -322,7 +322,7 @@ const VisualizarReportes: React.FC<Props> = ({ areaIds }) => {
                 role="tab"
                 aria-selected={active}
                 onClick={() => setFilter(t.key)}
-                className={`flex shrink-0 items-center gap-2 rounded-full px-3.5 py-2 text-sm font-medium transition-colors ${
+                className={`flex shrink-0 items-center gap-2 rounded px-3.5 py-2 text-sm font-medium transition-colors ${
                   active ? 'bg-brand-900 text-white shadow-sm' : 'text-slate-600 hover:bg-white/80 hover:text-slate-900'
                 }`}
               >
@@ -330,7 +330,7 @@ const VisualizarReportes: React.FC<Props> = ({ areaIds }) => {
                 {t.icon ? <t.icon className="h-4 w-4" /> : null}
                 {t.label}
                 <span
-                  className={`rounded-full px-1.5 text-xs tabular-nums ${active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'}`}
+                  className={`rounded px-1.5 text-xs tabular-nums ${active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'}`}
                 >
                   {t.count}
                 </span>
@@ -342,7 +342,7 @@ const VisualizarReportes: React.FC<Props> = ({ areaIds }) => {
 
       {/* Lista */}
       {filteredReportes.length === 0 ? (
-        <div className="glass-light rounded-[28px] px-6 py-14 text-center">
+        <div className="glass-light rounded-md px-6 py-14 text-center">
           <FileText className="mx-auto h-10 w-10 text-slate-300" />
           <p className="mt-3 font-medium text-slate-900">
             {searchTerm || filter !== 'all' ? 'Ningún reporte coincide con el filtro.' : 'Aún no hay reportes.'}
@@ -353,7 +353,7 @@ const VisualizarReportes: React.FC<Props> = ({ areaIds }) => {
                 setSearchTerm('');
                 setFilter('all');
               }}
-              className="mt-3 rounded-full bg-brand-900 px-4 py-2 text-sm font-medium text-white hover:bg-brand-800"
+              className="mt-3 rounded bg-brand-900 px-4 py-2 text-sm font-medium text-white hover:bg-brand-800"
             >
               Quitar filtros
             </button>
@@ -367,7 +367,7 @@ const VisualizarReportes: React.FC<Props> = ({ areaIds }) => {
             <g.icon className="h-4 w-4" /> {g.title}
             <span className="font-normal text-slate-500">{g.items.length}</span>
           </h2>
-        <ul className={`glass-light divide-y divide-slate-200/70 overflow-hidden rounded-[28px] ${g.key === 'docentes' ? 'ring-1 ring-amber-300/70' : ''}`}>
+        <ul className={`glass-light divide-y divide-slate-200/70 overflow-hidden rounded-md ${g.key === 'docentes' ? 'ring-1 ring-amber-300/70' : ''}`}>
           {g.items.map((reporte) => {
             const s = STATUS[reporte.status] ?? STATUS.pending;
             const Avatar = reporte.es_docente ? BriefcaseBusiness : GraduationCap;
@@ -397,45 +397,45 @@ const VisualizarReportes: React.FC<Props> = ({ areaIds }) => {
                   <div className="grid min-w-0 flex-1 gap-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${s.pill}`}>
+                      <span className={`inline-flex items-center gap-1.5 rounded px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${s.pill}`}>
                         <span className={`h-1.5 w-1.5 rounded-full ${s.dot}`} />
                         {s.label}
                       </span>
                       {reporte.es_docente ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-900">
+                        <span className="inline-flex items-center gap-1 rounded bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-900">
                           Docente · prioridad
                         </span>
                       ) : null}
                       {reporte.form_data?.ai_generated ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs text-slate-700">
+                        <span className="inline-flex items-center gap-1 rounded bg-slate-100 px-2.5 py-0.5 text-xs text-slate-700">
                           <Sparkles className="h-3 w-3" /> Asistente
                         </span>
                       ) : null}
-                      <span className="rounded-full bg-brand-900/5 px-2.5 py-0.5 text-xs font-medium text-brand-900">
+                      <span className="rounded bg-brand-900/5 px-2.5 py-0.5 text-xs font-medium text-brand-900">
                         {reporte.area_nombre}
                       </span>
                       {fd.canal === 'whatsapp' ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs text-emerald-800">
+                        <span className="inline-flex items-center gap-1 rounded bg-emerald-50 px-2.5 py-0.5 text-xs text-emerald-800">
                           <MessageCircle className="h-3 w-3" /> WhatsApp
                         </span>
                       ) : null}
                       {sla?.vencido ? (
                         <span
-                          className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-medium text-red-700 ring-1 ring-inset ring-red-200"
+                          className="inline-flex items-center gap-1 rounded bg-red-50 px-2.5 py-0.5 text-xs font-medium text-red-700 ring-1 ring-inset ring-red-200"
                           title={`Tiempo objetivo: ${sla.limiteHoras} h`}
                         >
                           <AlarmClock className="h-3 w-3" /> Vencido hace {duracionCorta(sla.restanteMs)}
                         </span>
                       ) : sla?.porVencer ? (
                         <span
-                          className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-800"
+                          className="inline-flex items-center gap-1 rounded bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-800"
                           title={`Tiempo objetivo: ${sla.limiteHoras} h`}
                         >
                           <AlarmClock className="h-3 w-3" /> Vence en {duracionCorta(sla.restanteMs)}
                         </span>
                       ) : null}
                       {typeof fd.satisfaccion === 'number' ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-xs text-amber-800" title="Calificación del usuario">
+                        <span className="inline-flex items-center gap-1 rounded bg-amber-50 px-2.5 py-0.5 text-xs text-amber-800" title="Calificación del usuario">
                           <Star className="h-3 w-3 fill-current" /> {fd.satisfaccion}/5
                         </span>
                       ) : null}
@@ -488,7 +488,7 @@ const VisualizarReportes: React.FC<Props> = ({ areaIds }) => {
                         onClick={(e) => e.stopPropagation()}
                         onChange={(e) => handleStatusSelect(reporte, e)}
                         aria-label={`Cambiar estado del reporte de ${reporte.alumno_nombre}`}
-                        className="cursor-pointer rounded-full border border-slate-200 bg-white/90 py-1.5 pl-3 pr-8 text-sm text-slate-800 hover:border-brand-300 focus:border-brand-400 focus:outline-none focus:ring-4 focus:ring-brand-500/15"
+                        className="cursor-pointer rounded border border-slate-200 bg-white/90 py-1.5 pl-3 pr-8 text-sm text-slate-800 hover:border-brand-300 focus:border-brand-400 focus:outline-none focus:ring-4 focus:ring-brand-500/15"
                       >
                         <option value="pending">Recibido</option>
                         <option value="in_progress">En proceso</option>

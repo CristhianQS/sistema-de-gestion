@@ -51,7 +51,7 @@ const StudentReportsModal = ({ isOpen, onClose, initialCode }: StudentReportsMod
       onClick={onClose}
     >
       {/* Overlay semi-transparente oscuro */}
-      <div className="absolute inset-0 bg-black bg-opacity-50 backdrop-blur-sm" />
+      <div className="absolute inset-0 bg-black bg-opacity-50" />
 
       {/* Modal centrado */}
       <div
@@ -163,7 +163,7 @@ const StudentReportsModal = ({ isOpen, onClose, initialCode }: StudentReportsMod
                   <h3 className="text-lg font-bold text-gray-800">
                     Historial de Reportes
                   </h3>
-                  <span className="px-3 py-1 bg-brand-100 text-brand-700 rounded-full text-xs font-semibold">
+                  <span className="px-3 py-1 bg-brand-100 text-brand-700 rounded text-xs font-semibold">
                     {reports.length} {reports.length === 1 ? 'reporte' : 'reportes'}
                   </span>
                 </div>

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-// Tablas falsas que devuelve el cliente de Supabase simulado
+// Tablas falsas que devuelve el cliente de la API simulado
 const tables: Record<string, Record<string, unknown>[]> = {};
 const calls: { table: string; select: string; filters: [string, string, unknown][] }[] = [];
 
@@ -34,8 +34,8 @@ function queryBuilder(table: string) {
   return builder;
 }
 
-vi.mock('../../lib/supabase', () => ({
-  supabase: { from: (table: string) => queryBuilder(table) },
+vi.mock('../../lib/api', () => ({
+  api: { from: (table: string) => queryBuilder(table) },
 }));
 
 const { getAdminsWithAreas } = await import('./admins.service');

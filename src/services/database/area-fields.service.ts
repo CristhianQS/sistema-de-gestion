@@ -1,4 +1,4 @@
-import { supabase } from '../../lib/supabase';
+import { api } from '../../lib/api';
 import type { AreaField } from '../../types';
 
 /**
@@ -9,7 +9,7 @@ import type { AreaField } from '../../types';
  * Obtener todos los campos de un área específica
  */
 export async function getFieldsByAreaId(areaId: number): Promise<AreaField[]> {
-  const { data, error } = await supabase
+  const { data, error } = await api
     .from('area_fields')
     .select('*')
     .eq('area_id', areaId)
@@ -27,7 +27,7 @@ export async function getFieldsByAreaId(areaId: number): Promise<AreaField[]> {
  * Obtener campos de todas las áreas (para detección de IA)
  */
 export async function getAllAreaFields(): Promise<Map<number, AreaField[]>> {
-  const { data, error } = await supabase
+  const { data, error } = await api
     .from('area_fields')
     .select('*')
     .order('area_id', { ascending: true })
@@ -58,7 +58,7 @@ export async function getFieldsByType(
   areaId: number,
   fieldType: AreaField['field_type']
 ): Promise<AreaField[]> {
-  const { data, error } = await supabase
+  const { data, error } = await api
     .from('area_fields')
     .select('*')
     .eq('area_id', areaId)

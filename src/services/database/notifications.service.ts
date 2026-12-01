@@ -1,4 +1,4 @@
-import { supabase } from '../../lib/supabase';
+import { api } from '../../lib/api';
 
 export interface Notification {
   id: number;
@@ -23,7 +23,7 @@ export interface Notification {
  * Obtener todas las notificaciones de un usuario
  */
 export async function getNotifications(userEmail: string): Promise<Notification[]> {
-  const { data, error } = await supabase
+  const { data, error } = await api
     .from('notifications')
     .select(`
       *,
@@ -52,7 +52,7 @@ export async function getNotifications(userEmail: string): Promise<Notification[
  * Obtener solo notificaciones no leídas
  */
 export async function getUnreadNotifications(userEmail: string): Promise<Notification[]> {
-  const { data, error } = await supabase
+  const { data, error } = await api
     .from('notifications')
     .select(`
       *,
@@ -82,7 +82,7 @@ export async function getUnreadNotifications(userEmail: string): Promise<Notific
  * Contar notificaciones no leídas
  */
 export async function getUnreadCount(userEmail: string): Promise<number> {
-  const { count, error } = await supabase
+  const { count, error } = await api
     .from('notifications')
     .select('*', { count: 'exact', head: true })
     .eq('user_email', userEmail)
@@ -100,7 +100,7 @@ export async function getUnreadCount(userEmail: string): Promise<number> {
  * Marcar una notificación como leída
  */
 export async function markAsRead(notificationId: number): Promise<void> {
-  const { error } = await supabase.rpc('mark_notification_as_read', {
+  const { error } = await api.rpc('mark_notification_as_read', {
     notification_id: notificationId
   });
 
@@ -114,7 +114,7 @@ export async function markAsRead(notificationId: number): Promise<void> {
  * Marcar todas las notificaciones de un usuario como leídas
  */
 export async function markAllAsRead(userEmail: string): Promise<void> {
-  const { error } = await supabase.rpc('mark_all_notifications_as_read', {
+  const { error } = await api.rpc('mark_all_notifications_as_read', {
     p_user_email: userEmail
   });
 
@@ -131,22 +131,21 @@ export function subscribeToNotifications(
   userEmail: string,
   callback: (notification: Notification) => void
 ) {
-  const channel = supabase
+  const channel = api
     .channel('notifications-changes')
     .on(
-      'postgres_changes',
+      'cambios',
       {
-        event: 'INSERT',
-        schema: 'public',
-        table: 'notifications',
-        filter: `user_email=eq.${userEmail}`
+        evento: 'INSERT',
+        tabla: 'notifications',
+        filtro: `user_email=eq.${userEmail}`
       },
       async (payload) => {
         // Obtener la notificación completa con detalles
-        const { data } = await supabase
+        const { data } = await api
           .from('notifications_with_details')
           .select('*')
-          .eq('id', payload.new.id)
+          .eq('id', payload.nuevo.id)
           .single();
 
         if (data) {
@@ -157,7 +156,7 @@ export function subscribeToNotifications(
     .subscribe();
 
   return () => {
-    supabase.removeChannel(channel);
+    api.removeChannel(channel);
   };
 }
 
@@ -165,7 +164,7 @@ export function subscribeToNotifications(
  * Eliminar una notificación
  */
 export async function deleteNotification(notificationId: number): Promise<void> {
-  const { error } = await supabase
+  const { error } = await api
     .from('notifications')
     .delete()
     .eq('id', notificationId);
@@ -188,7 +187,7 @@ export async function createNotification(notification: {
   related_submission_id?: number;
   related_area_id?: number;
 }): Promise<void> {
-  const { error } = await supabase.from('notifications').insert([
+  const { error } = await api.from('notifications').insert([
     {
       user_email: notification.user_email,
       user_name: notification.user_name,

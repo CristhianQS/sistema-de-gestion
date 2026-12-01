@@ -1,4 +1,4 @@
-import { supabase } from '../../lib/supabase';
+import { api } from '../../lib/api';
 
 export interface WhatsappEvento {
   id: number;
@@ -16,7 +16,7 @@ export class WhatsappTableMissingError extends Error {}
 
 /** Últimos eventos recibidos de BuilderBot (mensajes y estado del bot) */
 export async function getWhatsappEventos(limit = 500): Promise<WhatsappEvento[]> {
-  const { data, error } = await supabase
+  const { data, error } = await api
     .from('whatsapp_eventos')
     .select('id, event_name, telefono, nombre, mensaje, adjuntos, recibido_at, identificado:payload->identificado')
     .order('recibido_at', { ascending: false })

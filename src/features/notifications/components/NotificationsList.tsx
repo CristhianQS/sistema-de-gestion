@@ -45,7 +45,7 @@ const NotificationsList: React.FC<NotificationsListProps> = ({
       case 'comment':
         return '💬';
       default:
-        return 'ℹ️';
+        return '';
     }
   };
 

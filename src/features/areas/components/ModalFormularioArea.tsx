@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { supabase } from '../../../lib/supabase';
+import { api } from '../../../lib/api';
 import ModalSeleccionarUbicacion from '../../pabellones/components/ModalSeleccionarUbicacion';
-import SupabaseImageUploader from '../../../components/SupabaseImageUploader';
+import ImageUploader from '../../../components/ImageUploader';
 import { createDocenteSubmission } from '../../../services/database/submissions.service';
 import type { Docente } from '../../../services/database/docentes.service';
 import { errorMessage } from '../../../utils/errors';
@@ -94,7 +94,7 @@ const ModalFormularioArea: React.FC<Props> = ({ isOpen, onClose, areaId, areaNam
   const loadFields = useCallback(async () => {
     setLoading(true);
     try {
-      const { data, error } = await supabase
+      const { data, error } = await api
         .from('area_fields')
         .select('*')
         .eq('area_id', areaId)
@@ -112,7 +112,7 @@ const ModalFormularioArea: React.FC<Props> = ({ isOpen, onClose, areaId, areaNam
 
   const loadSelectionOptions = useCallback(async () => {
     try {
-      const { data, error } = await supabase
+      const { data, error } = await api
         .from('selection_options')
         .select('*')
         .eq('area_id', areaId)
@@ -180,7 +180,7 @@ const ModalFormularioArea: React.FC<Props> = ({ isOpen, onClose, areaId, areaNam
       };
 
       if (isDocente) {
-        // ✅ REPORTE DE DOCENTE - Usar función especializada
+        // REPORTE DE DOCENTE - Usar función especializada
         const docenteData = userData as Docente;
         const submissionData = {
           area_id: areaId,
@@ -202,7 +202,7 @@ const ModalFormularioArea: React.FC<Props> = ({ isOpen, onClose, areaId, areaNam
           `${docenteData.nombres} ${docenteData.apellidos}`
         );
       } else {
-        // ✅ REPORTE DE ALUMNO - Proceso normal
+        // REPORTE DE ALUMNO - Proceso normal
         const alumnoData = userData as DataAlumno;
         const submissionData = {
           area_id: areaId,
@@ -217,7 +217,7 @@ const ModalFormularioArea: React.FC<Props> = ({ isOpen, onClose, areaId, areaNam
 
         console.log('📤 Enviando reporte de ALUMNO:', submissionData);
 
-        const { error: submitError } = await supabase
+        const { error: submitError } = await api
           .from('area_submissions')
           .insert([submissionData]);
 
@@ -229,7 +229,7 @@ const ModalFormularioArea: React.FC<Props> = ({ isOpen, onClose, areaId, areaNam
         handleClose();
       }, 2000);
     } catch (error) {
-      console.error('❌ Error:', error);
+      console.error('Error:', error);
       setError(errorMessage(error, 'Error al enviar el formulario'));
     } finally {
       setSubmitting(false);
@@ -351,9 +351,9 @@ const ModalFormularioArea: React.FC<Props> = ({ isOpen, onClose, areaId, areaNam
 
       case 'image':
       case 'file':
-        // Usar SupabaseImageUploader
+        // Usar ImageUploader
         return (
-          <SupabaseImageUploader
+          <ImageUploader
             currentImageUrl={String(formData[field.field_name] ?? '')}
             onImageUploaded={(url) => handleInputChange(field.field_name, url)}
             onImageRemoved={() => handleInputChange(field.field_name, '')}

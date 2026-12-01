@@ -1,4 +1,4 @@
-import { supabase } from '../../lib/supabase';
+import { api } from '../../lib/api';
 import type { ChatbotConfig } from '../../features/chatbot/config/chatbotPrompts';
 
 /**
@@ -37,7 +37,7 @@ export async function saveChatbotConfig(config: ChatbotConfig): Promise<void> {
     };
 
     // Verificar si ya existe una configuración
-    const { data: existing } = await supabase
+    const { data: existing } = await api
       .from('chatbot_config')
       .select('id')
       .eq('config_key', CONFIG_KEY)
@@ -45,7 +45,7 @@ export async function saveChatbotConfig(config: ChatbotConfig): Promise<void> {
 
     if (existing) {
       // Actualizar configuración existente
-      const { error } = await supabase
+      const { error } = await api
         .from('chatbot_config')
         .update({
           config_data: configToSave,
@@ -56,7 +56,7 @@ export async function saveChatbotConfig(config: ChatbotConfig): Promise<void> {
       if (error) throw error;
     } else {
       // Crear nueva configuración
-      const { error } = await supabase
+      const { error } = await api
         .from('chatbot_config')
         .insert([
           {
@@ -70,7 +70,7 @@ export async function saveChatbotConfig(config: ChatbotConfig): Promise<void> {
       if (error) throw error;
     }
 
-    console.log('✅ Configuración del chatbot guardada exitosamente');
+    console.log('Configuración del chatbot guardada exitosamente');
   } catch (error) {
     console.error('Error al guardar configuración del chatbot:', error);
     throw error;
@@ -82,7 +82,7 @@ export async function saveChatbotConfig(config: ChatbotConfig): Promise<void> {
  */
 export async function loadChatbotConfig(): Promise<Partial<ChatbotConfig> | null> {
   try {
-    const { data, error } = await supabase
+    const { data, error } = await api
       .from('chatbot_config')
       .select('config_data')
       .eq('config_key', CONFIG_KEY)
@@ -91,39 +91,36 @@ export async function loadChatbotConfig(): Promise<Partial<ChatbotConfig> | null
     if (error) {
       // PGRST116 = No se encontró el registro
       if (error.code === 'PGRST116') {
-        console.log('ℹ️ No hay configuración guardada, usando valores por defecto');
+        console.log('No hay configuración guardada, usando valores por defecto');
         return null;
       }
 
       // 42P01 = La tabla no existe
       if (error.code === '42P01' || error.message?.includes('relation') || error.message?.includes('does not exist')) {
-        console.warn('⚠️ La tabla chatbot_config no existe. Ejecuta el script SQL en Supabase.');
-        console.warn('📄 Archivo: sql/fix_chatbot_config_permissions.sql');
+        console.warn('La tabla chatbot_config no existe. Reinicia la API para que cree las tablas que faltan.');
         return null;
       }
 
-      // Error 406 - Problema de permisos RLS
-      if (error.message?.includes('406') || error.message?.includes('Not Acceptable')) {
-        console.error('🔴 Error 406: Problema de permisos RLS en chatbot_config');
-        console.warn('📋 Solución: Ejecuta sql/fix_chatbot_config_permissions.sql en Supabase');
-        console.warn('📖 Ver: SOLUCION_ERROR_406.md para instrucciones detalladas');
+      // Sin sesión o sin permiso
+      if (error.code === '42501') {
+        console.warn('No hay permiso para leer la configuración del chatbot');
         return null;
       }
 
       // Otro error
-      console.warn('⚠️ Error al cargar configuración, usando valores por defecto:', error.message);
+      console.warn('Error al cargar configuración, usando valores por defecto:', error.message);
       return null;
     }
 
     if (!data) {
-      console.log('ℹ️ No hay configuración guardada, usando valores por defecto');
+      console.log('No hay configuración guardada, usando valores por defecto');
       return null;
     }
 
-    console.log('✅ Configuración del chatbot cargada desde la base de datos');
+    console.log('Configuración del chatbot cargada desde la base de datos');
     return data.config_data;
   } catch {
-    console.warn('⚠️ No se pudo cargar configuración personalizada, usando valores por defecto');
+    console.warn('No se pudo cargar configuración personalizada, usando valores por defecto');
     return null;
   }
 }
@@ -133,14 +130,14 @@ export async function loadChatbotConfig(): Promise<Partial<ChatbotConfig> | null
  */
 export async function deleteChatbotConfig(): Promise<void> {
   try {
-    const { error } = await supabase
+    const { error } = await api
       .from('chatbot_config')
       .delete()
       .eq('config_key', CONFIG_KEY);
 
     if (error) throw error;
 
-    console.log('✅ Configuración del chatbot eliminada, usando valores por defecto');
+    console.log('Configuración del chatbot eliminada, usando valores por defecto');
   } catch (error) {
     console.error('Error al eliminar configuración del chatbot:', error);
     throw error;

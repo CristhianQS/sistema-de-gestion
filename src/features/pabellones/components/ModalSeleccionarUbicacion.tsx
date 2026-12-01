@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { supabase } from '../../../lib/supabase';
+import { api } from '../../../lib/api';
 import { IMAGE_CONFIG } from '../../../constants';
 
 interface Pabellon {
@@ -39,7 +39,7 @@ const ModalSeleccionarUbicacion: React.FC<Props> = ({ isOpen, onClose, onSelect 
 
   const loadPabellones = async () => {
     try {
-      const { data, error } = await supabase
+      const { data, error } = await api
         .from('pabellones')
         .select('*')
         .order('nombre', { ascending: true });
@@ -55,7 +55,7 @@ const ModalSeleccionarUbicacion: React.FC<Props> = ({ isOpen, onClose, onSelect 
 
   const loadSalones = async (pabellonId: number) => {
     try {
-      const { data, error } = await supabase
+      const { data, error } = await api
         .from('salones')
         .select('*')
         .eq('pabellon_id', pabellonId)

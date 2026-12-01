@@ -19,15 +19,15 @@ export interface PaginationResult<T> {
   };
 }
 
-export interface SupabasePaginationParams {
+export interface RangoPaginacion {
   from: number;
   to: number;
 }
 
 /**
- * Convierte parámetros de paginación estándar a formato Supabase
+ * Convierte parámetros de paginación estándar a un rango de filas (desde/hasta)
  */
-export function toPaginationRange(params: PaginationParams): SupabasePaginationParams {
+export function toPaginationRange(params: PaginationParams): RangoPaginacion {
   const { page, pageSize } = params;
   const from = (page - 1) * pageSize;
   const to = from + pageSize - 1;

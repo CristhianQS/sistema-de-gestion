@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { supabase } from '../../../lib/supabase';
+import { api } from '../../../lib/api';
 import { ArrowLeft, MessageCircle, Paperclip, RefreshCw } from 'lucide-react';
 import { Alert, Button, PageHeader, Spinner } from '../../../components/ui';
 import {
@@ -8,6 +8,7 @@ import {
   WhatsappTableMissingError,
   type WhatsappEvento,
 } from '../../../services/database/whatsapp.service';
+import RetroalimentacionBot from './RetroalimentacionBot';
 
 interface Conversacion {
   telefono: string;
@@ -64,13 +65,13 @@ const iniciales = (nombre: string | null, telefono: string) =>
 function TipoChip({ id }: { id: WhatsappEvento['identificado'] }) {
   if (!id) return null;
   return id.tipo === 'docente' ? (
-    <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-800">Docente</span>
+    <span className="shrink-0 rounded bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-800">Docente</span>
   ) : (
-    <span className="shrink-0 rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-medium text-brand-800">Alumno</span>
+    <span className="shrink-0 rounded bg-brand-50 px-2 py-0.5 text-[11px] font-medium text-brand-800">Alumno</span>
   );
 }
 
-const MensajesWhatsApp: React.FC = () => {
+const Conversaciones: React.FC<{ pestanas: React.ReactNode }> = ({ pestanas }) => {
   const [seleccion, setSeleccion] = useState<string | null>(null);
   const { data, error, isLoading, isFetching, refetch } = useQuery({
     queryKey: ['whatsapp-eventos'],
@@ -81,14 +82,14 @@ const MensajesWhatsApp: React.FC = () => {
   // En vivo: cada evento nuevo de WhatsApp recarga la lista
   const queryClient = useQueryClient();
   useEffect(() => {
-    const canal = supabase
+    const canal = api
       .channel('whatsapp-eventos')
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'whatsapp_eventos' }, () => {
+      .on('cambios', { evento: 'INSERT', tabla: 'whatsapp_eventos' }, () => {
         queryClient.invalidateQueries({ queryKey: ['whatsapp-eventos'] });
       })
       .subscribe();
     return () => {
-      supabase.removeChannel(canal);
+      api.removeChannel(canal);
     };
   }, [queryClient]);
 
@@ -104,7 +105,7 @@ const MensajesWhatsApp: React.FC = () => {
       actions={
         <>
           {status && (
-            <span className="glass-light inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-medium text-slate-700">
+            <span className="glass-light inline-flex items-center gap-2 rounded px-3 py-1.5 text-xs font-medium text-slate-700">
               <span className={`h-2 w-2 rounded-full ${status.dot}`} />
               {status.label} · {cuando(estadoBot!.recibido_at)}
             </span>
@@ -117,15 +118,15 @@ const MensajesWhatsApp: React.FC = () => {
     />
   );
 
-  if (isLoading) return <>{header}<Spinner /></>;
+  if (isLoading) return <>{header}{pestanas}<Spinner /></>;
 
   if (error) {
     return (
       <>
-        {header}
+        {header}{pestanas}
         <Alert tone="error">
           {error instanceof WhatsappTableMissingError
-            ? 'Falta crear la tabla whatsapp_eventos en Supabase. Ejecuta supabase/migrations/20261106_whatsapp_eventos.sql en el SQL Editor.'
+            ? 'Falta la tabla whatsapp_eventos en la base de datos. Reinicia la API para que cree las tablas que faltan.'
             : 'No se pudieron cargar los mensajes. Intenta de nuevo.'}
         </Alert>
       </>
@@ -135,8 +136,8 @@ const MensajesWhatsApp: React.FC = () => {
   if (conversaciones.length === 0) {
     return (
       <>
-        {header}
-        <div className="glass-light flex flex-col items-center rounded-[28px] px-6 py-16 text-center">
+        {header}{pestanas}
+        <div className="glass-light flex flex-col items-center rounded-md px-6 py-16 text-center">
           <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-900 text-white">
             <MessageCircle className="h-6 w-6" />
           </span>
@@ -152,11 +153,11 @@ const MensajesWhatsApp: React.FC = () => {
 
   return (
     <>
-      {header}
+      {header}{pestanas}
       <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
         {/* Conversaciones */}
         <ul
-          className={`glass-light max-h-[70vh] divide-y divide-slate-200/70 overflow-y-auto rounded-[28px] ${activa ? 'hidden lg:block' : ''}`}
+          className={`glass-light max-h-[70vh] divide-y divide-slate-200/70 overflow-y-auto rounded-md ${activa ? 'hidden lg:block' : ''}`}
         >
           {conversaciones.map((c) => (
             <li key={c.telefono}>
@@ -186,7 +187,7 @@ const MensajesWhatsApp: React.FC = () => {
 
         {/* Conversación seleccionada */}
         {activa ? (
-          <section className="glass-light flex max-h-[70vh] flex-col overflow-hidden rounded-[28px]">
+          <section className="glass-light flex max-h-[70vh] flex-col overflow-hidden rounded-md">
             <div className="flex items-center gap-3 border-b border-slate-200/70 px-5 py-3">
               <button
                 onClick={() => setSeleccion(null)}
@@ -234,11 +235,45 @@ const MensajesWhatsApp: React.FC = () => {
             </ol>
           </section>
         ) : (
-          <div className="glass-light hidden items-center justify-center rounded-[28px] text-sm text-slate-500 lg:flex">
+          <div className="glass-light hidden items-center justify-center rounded-md text-sm text-slate-500 lg:flex">
             Elige una conversación
           </div>
         )}
       </div>
+    </>
+  );
+};
+
+type Pestana = 'conversaciones' | 'retro';
+
+/** WhatsApp: conversaciones en vivo y retroalimentación del bot (lo que no supo resolver) */
+const MensajesWhatsApp: React.FC = () => {
+  const [pestana, setPestana] = useState<Pestana>('conversaciones');
+  const tab = (id: Pestana, label: string) => (
+    <button
+      role="tab"
+      aria-selected={pestana === id}
+      onClick={() => setPestana(id)}
+      className={`-mb-px border-b-[3px] px-1 pb-2 text-[15px] ${
+        pestana === id ? 'border-brand-900 font-semibold text-slate-900' : 'border-transparent text-slate-600 hover:text-slate-900'
+      }`}
+    >
+      {label}
+    </button>
+  );
+  const pestanas = (
+    <div role="tablist" className="mb-6 flex gap-6 border-b border-slate-300">
+      {tab('conversaciones', 'Conversaciones')}
+      {tab('retro', 'Retroalimentación del bot')}
+    </div>
+  );
+
+  if (pestana === 'conversaciones') return <Conversaciones pestanas={pestanas} />;
+  return (
+    <>
+      <PageHeader title="WhatsApp" description="Qué mensajes no supo resolver el bot, para mejorar su prompt." />
+      {pestanas}
+      <RetroalimentacionBot />
     </>
   );
 };

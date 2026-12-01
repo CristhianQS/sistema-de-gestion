@@ -1,4 +1,4 @@
-import { supabase } from '../../lib/supabase';
+import { api } from '../../lib/api';
 import { ADMIN_PUBLIC_COLUMNS } from './admins.service';
 import type { AdminRole } from '../../types';
 
@@ -28,7 +28,7 @@ export interface Admin {
  * Obtener todos los administradores
  */
 export async function getAllAdmins(): Promise<Admin[]> {
-  const { data, error } = await supabase
+  const { data, error } = await api
     .from('admin_user')
     .select(`
       ${ADMIN_PUBLIC_COLUMNS},
@@ -48,7 +48,7 @@ export async function getAllAdmins(): Promise<Admin[]> {
  * Obtener administrador por ID
  */
 export async function getAdminById(id: number): Promise<Admin | null> {
-  const { data, error } = await supabase
+  const { data, error } = await api
     .from('admin_user')
     .select(`
       ${ADMIN_PUBLIC_COLUMNS},
@@ -73,7 +73,7 @@ export async function getAdminById(id: number): Promise<Admin | null> {
  * Útil para el proceso de login
  */
 export async function getAdminByEmail(email: string): Promise<Admin | null> {
-  const { data, error } = await supabase
+  const { data, error } = await api
     .from('admin_user')
     .select(`
       ${ADMIN_PUBLIC_COLUMNS},
@@ -99,7 +99,7 @@ export async function getAdminByEmail(email: string): Promise<Admin | null> {
  * IMPORTANTE: En producción se debería usar hash de contraseñas
  */
 export async function verifyAdminCredentials(email: string, password: string): Promise<Admin | null> {
-  const { data, error } = await supabase
+  const { data, error } = await api
     .from('admin_user')
     .select(`
       ${ADMIN_PUBLIC_COLUMNS},
@@ -124,7 +124,7 @@ export async function verifyAdminCredentials(email: string, password: string): P
  * Crear nuevo administrador
  */
 export async function createAdmin(admin: Omit<Admin, 'id' | 'created_at' | 'area'>): Promise<Admin> {
-  const { data, error } = await supabase
+  const { data, error } = await api
     .from('admin_user')
     .insert([admin])
     .select(`
@@ -148,7 +148,7 @@ export async function updateAdmin(
   id: number,
   updates: Partial<Omit<Admin, 'id' | 'created_at' | 'area'>>
 ): Promise<Admin> {
-  const { data, error } = await supabase
+  const { data, error } = await api
     .from('admin_user')
     .update(updates)
     .eq('id', id)
@@ -178,7 +178,7 @@ export async function changeAdminPassword(id: number, newPassword: string): Prom
  * Eliminar administrador
  */
 export async function deleteAdmin(id: number): Promise<void> {
-  const { error } = await supabase
+  const { error } = await api
     .from('admin_user')
     .delete()
     .eq('id', id);
@@ -193,7 +193,7 @@ export async function deleteAdmin(id: number): Promise<void> {
  * Obtener administradores por rol
  */
 export async function getAdminsByRole(role: AdminRole): Promise<Admin[]> {
-  const { data, error } = await supabase
+  const { data, error } = await api
     .from('admin_user')
     .select(`
       ${ADMIN_PUBLIC_COLUMNS},
@@ -215,7 +215,7 @@ export async function getAdminsByRole(role: AdminRole): Promise<Admin[]> {
  * Útil para admin_oro que solo pueden ver su área
  */
 export async function getAdminsByArea(areaId: number): Promise<Admin[]> {
-  const { data, error } = await supabase
+  const { data, error } = await api
     .from('admin_user')
     .select(`
       ${ADMIN_PUBLIC_COLUMNS},

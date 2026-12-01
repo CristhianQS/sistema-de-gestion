@@ -1,7 +1,7 @@
 import React, { Suspense, lazy, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowUpRight, ClipboardList, LogIn, MapPin, MessageCircle, Search, X } from 'lucide-react';
+import { ChevronRight, MapPin, Search, X } from 'lucide-react';
 import { getSalonById } from '../services/database/pabellones.service';
 
 // Los modales y el chatbot se descargan recién cuando hacen falta: la portada
@@ -12,10 +12,9 @@ const ModalFormularioArea = lazy(() => import('../features/areas/components/Moda
 const StudentReportsModal = lazy(() => import('../features/alumnos/components/StudentReportsModal'));
 const ChatbotAsistente = lazy(() => import('../features/chatbot/components/ChatbotAsistente'));
 import { useAuth } from '../features/auth/context/AuthContext';
-import type { Area, DataAlumno } from '../lib/supabase';
+import type { Area, DataAlumno } from '../lib/api';
 import type { Docente } from '../services/database/docentes.service';
 import { getAllAreasUnpaginated } from '../services/database/areas.service';
-import { IMAGE_CONFIG } from '../constants';
 import BrandLogo from '../components/BrandLogo';
 
 // Usuario verificado (alumno o docente)
@@ -25,9 +24,9 @@ interface VerifiedUser {
 }
 
 const STEPS = [
-  { title: 'Elige el área', text: 'La que se encarga del problema.' },
-  { title: 'Verifícate', text: 'Con tu DNI o código.' },
-  { title: 'Envía', text: 'Describe qué pasó y dónde.' },
+  'Elige el área que se encarga del problema.',
+  'Verifícate con tu DNI o código de estudiante.',
+  'Describe qué pasó y dónde. Recibirás un número de reporte.',
 ];
 
 /** Quita tildes y pasa a minúsculas para que la búsqueda sea tolerante */
@@ -37,8 +36,11 @@ const normalize = (s: string) =>
     .replace(/[̀-ͯ]/g, '')
     .toLowerCase();
 
-const CardSkeleton = ({ wide }: { wide?: boolean }) => (
-  <li className={`h-56 animate-pulse rounded-[28px] bg-white/70 ${wide ? 'sm:col-span-2' : ''}`} />
+const FilaCargando = () => (
+  <li className="flex animate-pulse flex-col gap-2 px-4 py-4">
+    <span className="h-4 w-48 bg-slate-200" />
+    <span className="h-3 w-80 max-w-full bg-slate-100" />
+  </li>
 );
 
 const PublicView: React.FC = () => {
@@ -123,238 +125,161 @@ const PublicView: React.FC = () => {
     setIsReportsModalOpen(true);
   };
 
-  // En escritorio va en la portada; en móvil, después de las áreas (lo principal primero)
-  const bento = (
-    <div className="grid grid-cols-2 gap-3">
-              <form onSubmit={openReports} className="glass-dark col-span-2 rounded-[28px] p-5 sm:p-6">
-                <div className="flex items-center justify-between">
-                  <h2 className="font-display text-xl font-semibold">Sigue tu reporte</h2>
-                  <ClipboardList className="h-5 w-5 text-brand-200" />
-                </div>
-                <p className="mt-1 text-sm text-brand-100">Recibido, en proceso o resuelto: míralo con tu código de estudiante.</p>
-                <div className="mt-4 flex gap-2">
-                  <label className="flex-1">
-                    <span className="sr-only">Código de estudiante</span>
-                    <input
-                      inputMode="numeric"
-                      value={reportCode}
-                      onChange={(e) => setReportCode(e.target.value)}
-                      placeholder="Ej: 2020123456"
-                      className="w-full rounded-full border border-white/20 bg-white/10 px-4 py-2.5 text-sm text-white placeholder:text-brand-200/80 focus:border-white/50 focus:outline-none focus:ring-2 focus:ring-white/30"
-                    />
-                  </label>
-                  <button
-                    type="submit"
-                    className="rounded-full bg-white px-4 py-2.5 text-sm font-semibold text-brand-900 transition-transform hover:scale-[1.03]"
-                  >
-                    Consultar
-                  </button>
-                </div>
-              </form>
-  
-              <div className="glass-dark col-span-2 rounded-[28px] p-5 sm:col-span-1">
-                <h2 className="text-sm font-semibold text-white">Cómo funciona</h2>
-                <ol className="mt-3 space-y-2.5">
-                  {STEPS.map((s, i) => (
-                    <li key={s.title} className="flex gap-3">
-                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white text-xs font-bold text-brand-900">
-                        {i + 1}
-                      </span>
-                      <span className="text-sm leading-tight">
-                        <span className="block font-medium text-white">{s.title}</span>
-                        <span className="text-brand-200">{s.text}</span>
-                      </span>
-                    </li>
-                  ))}
-                </ol>
-              </div>
-  
-              <div className="glass-dark col-span-2 flex flex-col justify-between rounded-[28px] p-5 sm:col-span-1">
-                <MessageCircle className="h-6 w-6 text-brand-200" />
-                <div className="mt-6">
-                  <h2 className="text-sm font-semibold text-white">¿Dudas con el área?</h2>
-                  <p className="mt-1 text-sm text-brand-200">El asistente (abajo a la derecha) te ayuda a elegirla.</p>
-                </div>
-              </div>
-            </div>
-  );
-
   return (
-    <div className="flex min-h-screen flex-col bg-campus-soft">
-      {/* ===================== Portada ===================== */}
-      <div className="bg-campus-glow pb-16 text-white sm:pb-20">
-        {/* Barra flotante de vidrio */}
-        <div className="sticky top-0 z-30 px-3 pt-3 sm:px-6">
-          <header className="glass-dark mx-auto flex h-14 max-w-6xl items-center justify-between rounded-full pl-2 pr-2 sm:pl-3">
-            <BrandLogo />
-            <nav className="flex items-center gap-1">
-              <button
-                onClick={() => openReports()}
-                className="flex items-center gap-2 rounded-full px-3.5 py-2 text-sm font-medium text-white transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
-              >
-                <ClipboardList className="h-4 w-4" />
-                <span className="hidden sm:inline">Mis reportes</span>
-              </button>
-              <button
-                onClick={() => setIsModalLoginOpen(true)}
-                className="flex items-center gap-2 rounded-full bg-white px-3.5 py-2 text-sm font-semibold text-brand-900 transition-transform hover:scale-[1.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
-                aria-label="Acceso para administradores"
-              >
-                <LogIn className="h-4 w-4" />
-                <span className="hidden sm:inline">Acceso</span>
-              </button>
-            </nav>
-          </header>
+    <div className="flex min-h-screen flex-col bg-paper">
+      <a href="#contenido" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:bg-white focus:px-3 focus:py-2">
+        Ir al contenido
+      </a>
+
+      {/* ===================== Encabezado institucional ===================== */}
+      <header className="border-t-4 border-accent bg-brand-900 text-white">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+          <BrandLogo />
+          <nav className="flex items-center gap-5 text-sm">
+            <button onClick={() => openReports()} className="whitespace-nowrap font-semibold text-white underline-offset-4 hover:underline">
+              <span className="sm:hidden">Mi reporte</span>
+              <span className="hidden sm:inline">Consultar mi reporte</span>
+            </button>
+            <button
+              onClick={() => setIsModalLoginOpen(true)}
+              className="hidden text-brand-100 underline-offset-4 hover:text-white hover:underline sm:inline"
+            >
+              Acceso para personal
+            </button>
+          </nav>
         </div>
+      </header>
 
-        <section className="mx-auto grid max-w-6xl gap-8 px-4 pt-10 sm:px-6 sm:pt-14 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-start">
-          {/* Mensaje + búsqueda */}
-          <div>
-            <span className="glass-dark inline-flex items-center rounded-full px-3 py-1 text-xs font-medium text-brand-100">
-              Campus Juliaca · Mesa de reportes
-            </span>
-            {ubicacionInicial ? (
-              <div className="mt-3 flex w-fit max-w-full items-center gap-2 rounded-full bg-white px-3 py-1.5 text-sm font-medium text-brand-900 shadow-sm">
-                <MapPin className="h-4 w-4 shrink-0" />
-                <span className="truncate">
-                  Reportando desde {ubicacionInicial.pabellon.nombre} · {ubicacionInicial.salon.nombre}. Elige el área del problema.
-                </span>
-                <button onClick={quitarSalonQr} className="rounded-full p-0.5 text-slate-500 hover:bg-slate-100" aria-label="Quitar ubicación">
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            ) : null}
-            <h1 className="mt-5 font-display text-[2.4rem] font-bold leading-[1.02] tracking-tight sm:text-6xl">
-              Algo falla en el campus.
-              <span className="block text-brand-200">Lo resolvemos juntos.</span>
-            </h1>
-            <p className="mt-5 max-w-lg text-[15px] leading-relaxed text-brand-100">
-              Elige el área responsable, cuéntanos qué pasó y sigue el avance de tu reporte hasta que quede resuelto.
+      <main id="contenido" className="mx-auto w-full max-w-6xl flex-1 px-4 pb-16 pt-8 sm:px-6 sm:pt-10">
+        <p className="text-sm text-slate-600">Campus Juliaca · Mesa de reportes</p>
+        <h1 className="mt-1 max-w-3xl text-3xl font-semibold leading-tight text-slate-900 sm:text-[2.6rem]">
+          Reportar un problema en el campus
+        </h1>
+        <p className="mt-3 max-w-2xl text-lg leading-relaxed text-slate-700">
+          Avisa a la oficina responsable sobre fallas en aulas, laboratorios, baños, internet o cualquier servicio del
+          campus. Te damos un número de reporte para que sigas su avance.
+        </p>
+
+        {ubicacionInicial ? (
+          <div className="mt-6 flex max-w-3xl items-start gap-3 border-l-4 border-brand-700 bg-white px-4 py-3">
+            <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-brand-700" />
+            <p className="flex-1 text-[15px] text-slate-800">
+              Reportando desde <strong>{ubicacionInicial.pabellon.nombre} · {ubicacionInicial.salon.nombre}</strong>. Elige el
+              área del problema.
             </p>
+            <button onClick={quitarSalonQr} className="p-1 text-slate-500 hover:text-slate-900" aria-label="Quitar ubicación">
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        ) : null}
 
-            <label className="glass-dark relative mt-8 flex max-w-xl items-center rounded-full p-1.5">
-              <span className="sr-only">Buscar un área</span>
-              <Search className="pointer-events-none absolute left-5 h-5 w-5 text-slate-400" />
-              <input
-                type="search"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="¿Qué necesitas? Internet, limpieza, un proyector…"
-                className="w-full rounded-full border-0 bg-white py-3 pl-11 pr-4 text-[15px] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-4 focus:ring-brand-300/40 [&::-webkit-search-cancel-button]:hidden"
-              />
-              {search ? (
-                <button
-                  onClick={() => setSearch('')}
-                  className="absolute right-4 rounded-full p-1.5 text-slate-500 hover:bg-slate-100"
-                  aria-label="Borrar búsqueda"
-                >
-                  <X className="h-4 w-4" />
-                </button>
+        <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
+          {/* ===================== Áreas ===================== */}
+          <section aria-labelledby="titulo-areas">
+            <div className="flex flex-wrap items-end justify-between gap-3 border-b-2 border-slate-900 pb-2">
+              <h2 id="titulo-areas" className="text-xl font-semibold text-slate-900">
+                Elige el área
+              </h2>
+              {!loading && !loadError ? (
+                <span className="text-sm text-slate-600">{areas.length} áreas</span>
               ) : null}
+            </div>
+
+            <label className="mt-4 block">
+              <span className="mb-1 block text-sm font-medium text-slate-800">Buscar por problema o área</span>
+              <span className="relative block">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+                <input
+                  type="search"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Ej.: proyector, internet, limpieza"
+                  className="w-full border border-slate-500 bg-white py-2.5 pl-9 pr-3 text-[15px] focus:border-brand-800 focus:outline-none focus:ring-2 focus:ring-brand-800/25"
+                />
+              </span>
             </label>
 
-            {/* Atajos: un toque para abrir el área */}
-            {areas.length > 0 ? (
-              <div className="mt-4 flex flex-wrap gap-2">
-                {areas.slice(0, 6).map((a) => (
-                  <button
-                    key={a.id}
-                    onClick={() => handleAreaClick(a)}
-                    className="glass-dark rounded-full px-3.5 py-1.5 text-sm text-white transition-colors hover:bg-white/20"
-                  >
-                    {a.name}
-                  </button>
-                ))}
-              </div>
-            ) : null}
-          </div>
-
-          {/* Bento (escritorio): consulta + cómo funciona + asistente */}
-          <div className="hidden lg:block">{bento}</div>
-        </section>
-      </div>
-
-      {/* ===================== Áreas ===================== */}
-      <main className="relative z-10 mx-auto -mt-8 w-full max-w-6xl flex-1 px-4 pb-16 sm:px-6">
-        <div className="glass-light rounded-[32px] p-4 sm:p-6">
-          <div className="mb-4 flex flex-wrap items-end justify-between gap-2 px-1">
-            <div>
-              <h2 className="font-display text-2xl font-bold tracking-tight text-slate-900">Áreas de atención</h2>
-              <p className="text-sm text-slate-600">Toca un área para iniciar tu reporte.</p>
-            </div>
-            {!loading && !loadError ? (
-              <span className="rounded-full bg-brand-900/5 px-3 py-1 text-xs font-medium text-brand-900">
-                {filteredAreas.length === areas.length
-                  ? `${areas.length} ${areas.length === 1 ? 'área' : 'áreas'}`
-                  : `${filteredAreas.length} de ${areas.length}`}
-              </span>
-            ) : null}
-          </div>
-
-          {loadError ? (
-            <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-              No pudimos cargar las áreas. Revisa tu conexión y recarga la página.
-            </div>
-          ) : !loading && filteredAreas.length === 0 ? (
-            <div className="rounded-3xl border border-dashed border-slate-300 bg-white/60 px-6 py-12 text-center">
-              <p className="font-medium text-slate-900">
-                {areas.length === 0 ? 'Aún no hay áreas disponibles.' : `Ningún área coincide con «${search}».`}
+            {loadError ? (
+              <p className="mt-6 border-l-4 border-red-700 bg-white px-4 py-3 text-[15px] text-red-900">
+                No se pudieron cargar las áreas. Revisa tu conexión y recarga la página.
               </p>
-              {areas.length > 0 ? (
-                <button
-                  onClick={() => setSearch('')}
-                  className="mt-3 rounded-full bg-brand-900 px-4 py-2 text-sm font-medium text-white hover:bg-brand-800"
-                >
-                  Ver todas las áreas
-                </button>
-              ) : null}
-            </div>
-          ) : (
-            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {loading
-                ? Array.from({ length: 4 }, (_, i) => <CardSkeleton key={i} wide={i === 0} />)
-                : filteredAreas.map((area, i) => {
-                    // La primera área se destaca a doble ancho cuando no se está buscando
-                    const featured = i === 0 && !deferredSearch && filteredAreas.length > 2;
-                    return (
-                      <li key={area.id} className={featured ? 'sm:col-span-2' : ''}>
+            ) : (
+              <ul className="mt-4 divide-y divide-slate-300 border-y border-slate-300 bg-white">
+                {loading
+                  ? Array.from({ length: 6 }, (_, i) => <FilaCargando key={i} />)
+                  : filteredAreas.map((area) => (
+                      <li key={area.id}>
                         <button
                           onClick={() => handleAreaClick(area)}
-                          className="group relative block h-56 w-full overflow-hidden rounded-[28px] bg-brand-900 text-left shadow-sm ring-1 ring-black/5 transition duration-300 hover:-translate-y-0.5 hover:shadow-xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-400/50"
+                          className="group flex w-full items-center gap-4 px-4 py-4 text-left hover:bg-brand-50 focus-visible:bg-brand-50"
                         >
-                          <img
-                            src={area.image_url || IMAGE_CONFIG.PLACEHOLDER}
-                            alt=""
-                            loading="lazy"
-                            className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                            onError={(e) => {
-                              e.currentTarget.src = IMAGE_CONFIG.ERROR_PLACEHOLDER;
-                            }}
-                          />
-                          <div className="absolute inset-0 bg-gradient-to-t from-brand-950/70 via-brand-950/10 to-transparent" />
-                          <span className="glass-dark absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
-                            <ArrowUpRight className="h-4 w-4" />
+                          <span className="min-w-0 flex-1">
+                            <span className="block text-[17px] font-semibold text-brand-900 underline-offset-4 group-hover:underline">
+                              {area.name}
+                            </span>
+                            {area.description ? (
+                              <span className="mt-0.5 block text-[15px] leading-snug text-slate-600">{area.description}</span>
+                            ) : null}
                           </span>
-                          <div className="glass-photo absolute inset-x-0 bottom-0 px-5 py-4">
-                            <div className="font-display text-lg font-semibold text-white">{area.name}</div>
-                            <div className="line-clamp-1 text-sm text-white/80">
-                              {area.description || 'Reportes para esta área.'}
-                            </div>
-                          </div>
+                          <ChevronRight className="h-5 w-5 shrink-0 text-slate-400 group-hover:text-brand-900" />
                         </button>
                       </li>
-                    );
-                  })}
-            </ul>
-          )}
-        </div>
+                    ))}
+                {!loading && filteredAreas.length === 0 ? (
+                  <li className="px-4 py-6 text-[15px] text-slate-700">
+                    Ninguna área coincide con «{search}». Prueba con otra palabra o usa el asistente de abajo a la derecha.
+                  </li>
+                ) : null}
+              </ul>
+            )}
+          </section>
 
-        <div className="bg-campus-glow mt-4 rounded-[32px] p-3 text-white lg:hidden">{bento}</div>
+          {/* ===================== Columna lateral ===================== */}
+          <aside className="space-y-8">
+            <form onSubmit={openReports} className="border-t-4 border-brand-900 bg-white p-5">
+              <h2 className="text-lg font-semibold text-slate-900">Consultar un reporte</h2>
+              <p className="mt-1 text-[15px] text-slate-600">Mira si tu reporte fue recibido, está en proceso o ya se resolvió.</p>
+              <label className="mt-4 block">
+                <span className="mb-1 block text-sm font-medium text-slate-800">Código de estudiante</span>
+                <input
+                  inputMode="numeric"
+                  value={reportCode}
+                  onChange={(e) => setReportCode(e.target.value)}
+                  placeholder="Ej.: 202012345"
+                  className="w-full border border-slate-500 bg-white px-3 py-2 text-[15px] focus:border-brand-800 focus:outline-none focus:ring-2 focus:ring-brand-800/25"
+                />
+              </label>
+              <button type="submit" className="mt-3 w-full bg-brand-900 px-4 py-2.5 text-[15px] font-semibold text-white hover:bg-brand-800">
+                Consultar
+              </button>
+            </form>
+
+            <section>
+              <h2 className="border-b border-slate-300 pb-2 text-lg font-semibold text-slate-900">Cómo funciona</h2>
+              <ol className="mt-3 list-decimal space-y-2 pl-5 text-[15px] text-slate-700 marker:font-semibold marker:text-slate-900">
+                {STEPS.map((s) => (
+                  <li key={s}>{s}</li>
+                ))}
+              </ol>
+            </section>
+
+            <section>
+              <h2 className="border-b border-slate-300 pb-2 text-lg font-semibold text-slate-900">¿No sabes qué área elegir?</h2>
+              <p className="mt-3 text-[15px] text-slate-700">
+                Escríbele al asistente (botón abajo a la derecha): te pregunta qué pasó y elige el área por ti.
+              </p>
+            </section>
+          </aside>
+        </div>
       </main>
 
-      <footer className="mx-auto flex w-full max-w-6xl flex-col gap-1 px-4 pb-8 text-xs text-slate-500 sm:flex-row sm:justify-between sm:px-6">
-        <span>Universidad Peruana Unión · Campus Juliaca</span>
-        <span>Sistema de reportes del campus</span>
+      <footer className="border-t border-slate-300 bg-white">
+        <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-6 text-sm text-slate-600 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <p>Universidad Peruana Unión · Campus Juliaca</p>
+          <button onClick={() => setIsModalLoginOpen(true)} className="text-left text-brand-900 underline underline-offset-4 sm:text-right">
+            Acceso para personal
+          </button>
+        </div>
       </footer>
 
       {/* Modales (se montan solo al abrirse) */}

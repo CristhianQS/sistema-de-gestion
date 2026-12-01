@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { errorCode, errorDetails, errorMessage } from './errors';
 
 describe('errors', () => {
-  it('lee el mensaje de Error, objetos de Supabase y strings', () => {
+  it('lee el mensaje de Error, objetos de la API y strings', () => {
     expect(errorMessage(new Error('falló'))).toBe('falló');
     expect(errorMessage({ message: 'duplicate key', code: '23505' })).toBe('duplicate key');
     expect(errorMessage('texto')).toBe('texto');

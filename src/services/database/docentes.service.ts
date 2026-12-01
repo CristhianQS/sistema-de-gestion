@@ -1,4 +1,4 @@
-import { supabase } from '../../lib/supabase';
+import { api } from '../../lib/api';
 import { errorMessage } from '../../utils/errors';
 
 export interface Docente {
@@ -27,7 +27,7 @@ export async function getAllDocentes(
   const from = (page - 1) * pageSize;
   const to = from + pageSize - 1;
 
-  let query = supabase
+  let query = api
     .from('docentes')
     .select('*', { count: 'exact' })
     .order('apellidos', { ascending: true })
@@ -54,7 +54,7 @@ export async function getAllDocentes(
  * Obtener todos los docentes sin paginación (para exportar)
  */
 export async function getAllDocentesUnpaginated(): Promise<Docente[]> {
-  const { data, error } = await supabase
+  const { data, error } = await api
     .from('docentes')
     .select('*')
     .order('apellidos', { ascending: true })
@@ -72,7 +72,7 @@ export async function getAllDocentesUnpaginated(): Promise<Docente[]> {
  * Obtener docente por DNI
  */
 export async function getDocenteByDni(dni: string): Promise<Docente | null> {
-  const { data, error } = await supabase
+  const { data, error } = await api
     .from('docentes')
     .select('*')
     .eq('dni', dni)
@@ -93,7 +93,7 @@ export async function getDocenteByDni(dni: string): Promise<Docente | null> {
  * Obtener docente por ID
  */
 export async function getDocenteById(id: number): Promise<Docente | null> {
-  const { data, error } = await supabase
+  const { data, error } = await api
     .from('docentes')
     .select('*')
     .eq('id', id)
@@ -114,7 +114,7 @@ export async function getDocenteById(id: number): Promise<Docente | null> {
  * Crear un nuevo docente
  */
 export async function createDocente(docente: Omit<Docente, 'id' | 'created_at' | 'updated_at'>): Promise<Docente> {
-  const { data, error } = await supabase
+  const { data, error } = await api
     .from('docentes')
     .insert([docente])
     .select()
@@ -132,7 +132,7 @@ export async function createDocente(docente: Omit<Docente, 'id' | 'created_at' |
  * Actualizar un docente existente
  */
 export async function updateDocente(id: number, docente: Partial<Docente>): Promise<Docente> {
-  const { data, error } = await supabase
+  const { data, error } = await api
     .from('docentes')
     .update(docente)
     .eq('id', id)
@@ -151,7 +151,7 @@ export async function updateDocente(id: number, docente: Partial<Docente>): Prom
  * Eliminar un docente
  */
 export async function deleteDocente(id: number): Promise<void> {
-  const { error } = await supabase
+  const { error } = await api
     .from('docentes')
     .delete()
     .eq('id', id);
@@ -205,7 +205,7 @@ export async function importDocentes(docentes: Omit<Docente, 'id' | 'created_at'
  * Buscar docentes por nombre
  */
 export async function searchDocentes(searchTerm: string): Promise<Docente[]> {
-  const { data, error } = await supabase.rpc('search_docentes', {
+  const { data, error } = await api.rpc('search_docentes', {
     search_term: searchTerm
   });
 
@@ -221,7 +221,7 @@ export async function searchDocentes(searchTerm: string): Promise<Docente[]> {
  * Obtener docentes por estado
  */
 export async function getDocentesByEstado(estado: 'activo' | 'inactivo' | 'licencia' = 'activo'): Promise<Docente[]> {
-  const { data, error } = await supabase.rpc('get_docentes_by_estado', {
+  const { data, error } = await api.rpc('get_docentes_by_estado', {
     p_estado: estado
   });
 
@@ -242,7 +242,7 @@ export async function getDocentesStats(): Promise<{
   inactivos: number;
   licencia: number;
 }> {
-  const { data, error } = await supabase
+  const { data, error } = await api
     .from('docentes')
     .select('estado');
 

@@ -1,8 +1,11 @@
 import React, { useState, useEffect } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useModuleAccess } from '../../auth/ModuleAccessContext';
 import { chatbotConfig, actualizarConfig } from '../config/chatbotPrompts';
 import { saveChatbotConfig, loadChatbotConfig, deleteChatbotConfig } from '../../../services/database/chatbot-config.service';
 import PromptBuilderBot from './PromptBuilderBot';
+import { Alert, PageHeader } from '../../../components/ui';
+import { mezclarConfig } from '../promptActual';
 
 /**
  * Componente para configurar los prompts del chatbot desde la interfaz
@@ -16,6 +19,7 @@ import PromptBuilderBot from './PromptBuilderBot';
  */
 const ConfiguracionChatbot: React.FC = () => {
   const { canEdit } = useModuleAccess();
+  const queryClient = useQueryClient();
   const [config, setConfig] = useState(chatbotConfig);
   const [guardando, setGuardando] = useState(false);
   const [cargando, setCargando] = useState(true);
@@ -33,33 +37,16 @@ const ConfiguracionChatbot: React.FC = () => {
       const configGuardada = await loadChatbotConfig();
 
       if (configGuardada) {
-        // Merge con la configuración actual para preservar las funciones
-        const configMerged = {
-          ...chatbotConfig,
-          mensajes: {
-            ...chatbotConfig.mensajes,
-            ...configGuardada.mensajes
-          },
-          solicitudes: {
-            ...chatbotConfig.solicitudes,
-            ...configGuardada.solicitudes
-          },
-          confirmaciones: {
-            ...chatbotConfig.confirmaciones,
-            ...configGuardada.confirmaciones
-          },
-          validacion: configGuardada.validacion || chatbotConfig.validacion,
-          sistemPrompts: configGuardada.sistemPrompts || chatbotConfig.sistemPrompts
-        };
-
+        // Sobre los valores por defecto, para conservar las funciones de mensajes
+        const configMerged = mezclarConfig(configGuardada);
         setConfig(configMerged);
         actualizarConfig(configMerged);
-        setMensaje('✅ Configuración personalizada cargada');
+        setMensaje('Configuración personalizada cargada');
         setTimeout(() => setMensaje(''), 3000);
       }
     } catch (err) {
       console.error('Error al cargar configuración:', err);
-      setError('⚠️ Error al cargar configuración guardada, usando valores por defecto');
+      setError('Error al cargar configuración guardada, usando valores por defecto');
       setTimeout(() => setError(''), 5000);
     } finally {
       setCargando(false);
@@ -73,12 +60,13 @@ const ConfiguracionChatbot: React.FC = () => {
     try {
       await saveChatbotConfig(config);
       actualizarConfig(config);
+      void queryClient.invalidateQueries({ queryKey: ['prompt-actual'] });
 
-      setMensaje('✅ Configuración guardada permanentemente en la base de datos');
+      setMensaje('Configuración guardada permanentemente en la base de datos');
       setTimeout(() => setMensaje(''), 3000);
     } catch (err) {
       console.error('Error al guardar:', err);
-      setError('❌ Error al guardar la configuración. Intenta nuevamente.');
+      setError('Error al guardar la configuración. Intenta nuevamente.');
       setTimeout(() => setError(''), 5000);
     } finally {
       setGuardando(false);
@@ -93,7 +81,7 @@ const ConfiguracionChatbot: React.FC = () => {
         window.location.reload();
       } catch (err) {
         console.error('Error al restaurar:', err);
-        setError('❌ Error al restaurar la configuración');
+        setError('Error al restaurar la configuración');
         setTimeout(() => setError(''), 5000);
         setGuardando(false);
       }
@@ -112,26 +100,15 @@ const ConfiguracionChatbot: React.FC = () => {
   }
 
   return (
-    <div className="max-w-6xl mx-auto p-6 bg-white rounded-lg shadow-lg">
-      <div className="mb-6">
-        <h2 className="text-3xl font-bold text-gray-800 mb-2">
-          ⚙️ Configuración del Chatbot
-        </h2>
-        <p className="text-gray-600">
-          Personaliza los mensajes y el comportamiento del asistente virtual
-        </p>
-      </div>
+    <div className="max-w-6xl">
+      <PageHeader title="Chatbot" description="Prompt del asistente de WhatsApp y mensajes del asistente de la página." />
 
       {mensaje && (
-        <div className="mb-4 p-4 bg-green-50 border border-green-200 rounded-lg text-green-700">
-          {mensaje}
-        </div>
+        <div className="mb-4"><Alert tone="success">{mensaje}</Alert></div>
       )}
 
       {error && (
-        <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700">
-          {error}
-        </div>
+        <div className="mb-4"><Alert tone="error">{error}</Alert></div>
       )}
 
       <PromptBuilderBot config={config} />
@@ -257,7 +234,7 @@ const ConfiguracionChatbot: React.FC = () => {
         {/* CONFIGURACIÓN DE VALIDACIÓN */}
         <section className="border border-gray-200 rounded-lg p-6">
           <h3 className="text-xl font-semibold text-gray-800 mb-4 flex items-center gap-2">
-            <span className="text-2xl">✅</span>
+            <span className="text-2xl"></span>
             Parámetros de Validación
           </h3>
 
@@ -364,7 +341,7 @@ const ConfiguracionChatbot: React.FC = () => {
 
           <div className="bg-brand-100 border border-brand-300 rounded-lg p-4 mb-4">
             <p className="text-sm text-brand-900 font-medium">
-              ✨ Estos prompts controlan cómo se comporta GPT-4o-mini en el chatbot
+              Estos prompts controlan cómo se comporta GPT-4o-mini en el chatbot
             </p>
             <p className="text-xs text-brand-700 mt-1">
               Los cambios se aplicarán en las funciones de clasificación, mejora de descripciones y extracción de información.

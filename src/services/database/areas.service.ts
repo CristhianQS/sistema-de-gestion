@@ -1,5 +1,5 @@
-import { supabase } from '../../lib/supabase';
-import type { Area } from '../../lib/supabase';
+import { api } from '../../lib/api';
+import type { Area } from '../../lib/api';
 import type { PaginationParams, PaginationResult } from '../../types/pagination';
 import { toPaginationRange, createPaginationResult, DEFAULT_PAGE_SIZE } from '../../types/pagination';
 
@@ -18,7 +18,7 @@ export async function getAllAreas(
   const { from, to } = toPaginationRange({ page, pageSize });
 
   // Obtener el conteo total
-  const { count, error: countError } = await supabase
+  const { count, error: countError } = await api
     .from('areas')
     .select('*', { count: 'exact', head: true });
 
@@ -28,7 +28,7 @@ export async function getAllAreas(
   }
 
   // Obtener los datos paginados
-  const { data, error } = await supabase
+  const { data, error } = await api
     .from('areas')
     .select('*')
     .order('name', { ascending: true })
@@ -47,7 +47,7 @@ export async function getAllAreas(
  * @deprecated Usar getAllAreas con parámetros de paginación
  */
 export async function getAllAreasUnpaginated(): Promise<Area[]> {
-  const { data, error } = await supabase
+  const { data, error } = await api
     .from('areas')
     .select('*')
     .order('name', { ascending: true });
@@ -64,7 +64,7 @@ export async function getAllAreasUnpaginated(): Promise<Area[]> {
  * Obtener área por ID
  */
 export async function getAreaById(id: number): Promise<Area | null> {
-  const { data, error } = await supabase
+  const { data, error } = await api
     .from('areas')
     .select('*')
     .eq('id', id)
@@ -86,7 +86,7 @@ export async function getAreaById(id: number): Promise<Area | null> {
  * Crear nueva área
  */
 export async function createArea(area: Omit<Area, 'id' | 'created_at'>): Promise<Area> {
-  const { data, error } = await supabase
+  const { data, error } = await api
     .from('areas')
     .insert([area])
     .select()
@@ -104,7 +104,7 @@ export async function createArea(area: Omit<Area, 'id' | 'created_at'>): Promise
  * Actualizar área existente
  */
 export async function updateArea(id: number, updates: Partial<Omit<Area, 'id' | 'created_at'>>): Promise<Area> {
-  const { data, error } = await supabase
+  const { data, error } = await api
     .from('areas')
     .update(updates)
     .eq('id', id)
@@ -123,7 +123,7 @@ export async function updateArea(id: number, updates: Partial<Omit<Area, 'id' | 
  * Eliminar área
  */
 export async function deleteArea(id: number): Promise<void> {
-  const { error } = await supabase
+  const { error } = await api
     .from('areas')
     .delete()
     .eq('id', id);
@@ -146,7 +146,7 @@ export async function searchAreasByKeyword(
   const { from, to } = toPaginationRange({ page, pageSize });
 
   // Obtener el conteo total
-  const { count, error: countError } = await supabase
+  const { count, error: countError } = await api
     .from('areas')
     .select('*', { count: 'exact', head: true })
     .or(`name.ilike.%${keyword}%,description.ilike.%${keyword}%`);
@@ -157,7 +157,7 @@ export async function searchAreasByKeyword(
   }
 
   // Obtener los datos paginados
-  const { data, error } = await supabase
+  const { data, error } = await api
     .from('areas')
     .select('*')
     .or(`name.ilike.%${keyword}%,description.ilike.%${keyword}%`)

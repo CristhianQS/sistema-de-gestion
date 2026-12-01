@@ -1,5 +1,5 @@
-import { supabase } from '../../lib/supabase';
-import type { DataAlumno } from '../../lib/supabase';
+import { api } from '../../lib/api';
+import type { DataAlumno } from '../../lib/api';
 import type { PaginationParams, PaginationResult } from '../../types/pagination';
 import { toPaginationRange, createPaginationResult, DEFAULT_PAGE_SIZE } from '../../types/pagination';
 
@@ -18,7 +18,7 @@ export async function getAllStudents(
   const { from, to } = toPaginationRange({ page, pageSize });
 
   // Obtener el conteo total
-  const { count, error: countError } = await supabase
+  const { count, error: countError } = await api
     .from('data_alumnos')
     .select('*', { count: 'exact', head: true });
 
@@ -28,7 +28,7 @@ export async function getAllStudents(
   }
 
   // Obtener los datos paginados
-  const { data, error } = await supabase
+  const { data, error } = await api
     .from('data_alumnos')
     .select('*')
     .order('estudiante', { ascending: true })
@@ -47,7 +47,7 @@ export async function getAllStudents(
  * @deprecated Usar getAllStudents con parámetros de paginación
  */
 export async function getAllStudentsUnpaginated(): Promise<DataAlumno[]> {
-  const { data, error } = await supabase
+  const { data, error } = await api
     .from('data_alumnos')
     .select('*')
     .order('estudiante', { ascending: true });
@@ -65,7 +65,7 @@ export async function getAllStudentsUnpaginated(): Promise<DataAlumno[]> {
  * Esta es la función más usada para validación
  */
 export async function getStudentByCode(codigo: string): Promise<DataAlumno | null> {
-  const { data, error } = await supabase
+  const { data, error } = await api
     .from('data_alumnos')
     .select('*')
     .eq('codigo', codigo)
@@ -87,7 +87,7 @@ export async function getStudentByCode(codigo: string): Promise<DataAlumno | nul
  * Obtener estudiante por ID
  */
 export async function getStudentById(id: number): Promise<DataAlumno | null> {
-  const { data, error } = await supabase
+  const { data, error } = await api
     .from('data_alumnos')
     .select('*')
     .eq('id', id)
@@ -108,7 +108,7 @@ export async function getStudentById(id: number): Promise<DataAlumno | null> {
  * Crear nuevo estudiante
  */
 export async function createStudent(student: Omit<DataAlumno, 'id' | 'created_at'>): Promise<DataAlumno> {
-  const { data, error } = await supabase
+  const { data, error } = await api
     .from('data_alumnos')
     .insert([student])
     .select()
@@ -129,7 +129,7 @@ export async function updateStudent(
   id: number,
   updates: Partial<Omit<DataAlumno, 'id' | 'created_at'>>
 ): Promise<DataAlumno> {
-  const { data, error } = await supabase
+  const { data, error } = await api
     .from('data_alumnos')
     .update(updates)
     .eq('id', id)
@@ -148,7 +148,7 @@ export async function updateStudent(
  * Eliminar estudiante
  */
 export async function deleteStudent(id: number): Promise<void> {
-  const { error } = await supabase
+  const { error } = await api
     .from('data_alumnos')
     .delete()
     .eq('id', id);
@@ -170,7 +170,7 @@ export async function searchStudents(
   const { from, to } = toPaginationRange({ page, pageSize });
 
   // Obtener el conteo total
-  const { count, error: countError } = await supabase
+  const { count, error: countError } = await api
     .from('data_alumnos')
     .select('*', { count: 'exact', head: true })
     .or(`estudiante.ilike.%${searchTerm}%,codigo.ilike.%${searchTerm}%`);
@@ -181,7 +181,7 @@ export async function searchStudents(
   }
 
   // Obtener los datos paginados
-  const { data, error } = await supabase
+  const { data, error } = await api
     .from('data_alumnos')
     .select('*')
     .or(`estudiante.ilike.%${searchTerm}%,codigo.ilike.%${searchTerm}%`)

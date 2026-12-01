@@ -40,7 +40,7 @@ const UserMenu: React.FC = () => {
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-haspopup="menu"
-        className="flex items-center gap-2.5 rounded-full py-1 pl-1 pr-2.5 hover:bg-white/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+        className="flex items-center gap-2.5 rounded py-1 pl-1 pr-2.5 hover:bg-white/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
       >
         <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-900 text-xs font-semibold text-white">
           {initials(displayName)}

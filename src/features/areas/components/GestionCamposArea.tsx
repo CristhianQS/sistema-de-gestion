@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { supabase } from '../../../lib/supabase';
+import { api } from '../../../lib/api';
 import { errorMessage } from '../../../utils/errors';
 
 interface AreaField {
@@ -70,7 +70,7 @@ const GestionCamposArea: React.FC<Props> = ({ areaId, areaName, onClose }) => {
 
   const loadFields = useCallback(async () => {
     try {
-      const { data, error } = await supabase
+      const { data, error } = await api
         .from('area_fields')
         .select('*')
         .eq('area_id', areaId)
@@ -87,7 +87,7 @@ const GestionCamposArea: React.FC<Props> = ({ areaId, areaName, onClose }) => {
 
   const loadSelectionOptions = useCallback(async () => {
     try {
-      const { data, error } = await supabase
+      const { data, error } = await api
         .from('selection_options')
         .select('*')
         .eq('area_id', areaId)
@@ -103,7 +103,7 @@ const GestionCamposArea: React.FC<Props> = ({ areaId, areaName, onClose }) => {
 
       // Si no existe la opción "Otros", crearla automáticamente
       if (!hasOtrosOption) {
-        const { error: insertError } = await supabase
+        const { error: insertError } = await api
           .from('selection_options')
           .insert([{
             area_id: areaId,
@@ -117,7 +117,7 @@ const GestionCamposArea: React.FC<Props> = ({ areaId, areaName, onClose }) => {
           console.error('Error al crear opción "Otros":', insertError);
         } else {
           // Recargar las opciones para incluir "Otros"
-          const { data: updatedData, error: reloadError } = await supabase
+          const { data: updatedData, error: reloadError } = await api
             .from('selection_options')
             .select('*')
             .eq('area_id', areaId)
@@ -216,7 +216,7 @@ const GestionCamposArea: React.FC<Props> = ({ areaId, areaName, onClose }) => {
       };
 
       if (editingField) {
-        const { error } = await supabase
+        const { error } = await api
           .from('area_fields')
           .update(fieldData)
           .eq('id', editingField.id);
@@ -224,7 +224,7 @@ const GestionCamposArea: React.FC<Props> = ({ areaId, areaName, onClose }) => {
         if (error) throw error;
         setSuccess('Campo actualizado correctamente');
       } else {
-        const { error } = await supabase
+        const { error } = await api
           .from('area_fields')
           .insert([fieldData]);
 
@@ -249,7 +249,7 @@ const GestionCamposArea: React.FC<Props> = ({ areaId, areaName, onClose }) => {
     }
 
     try {
-      const { error } = await supabase
+      const { error } = await api
         .from('area_fields')
         .delete()
         .eq('id', field.id);
@@ -282,7 +282,7 @@ const GestionCamposArea: React.FC<Props> = ({ areaId, areaName, onClose }) => {
       // Generar valor automáticamente desde la etiqueta
       const autoValue = newSelectionOption.label.trim().toLowerCase().replace(/\s+/g, '_');
 
-      const { error: insertError } = await supabase
+      const { error: insertError } = await api
         .from('selection_options')
         .insert([{
           area_id: areaId,
@@ -314,7 +314,7 @@ const GestionCamposArea: React.FC<Props> = ({ areaId, areaName, onClose }) => {
     }
 
     try {
-      const { error } = await supabase
+      const { error } = await api
         .from('selection_options')
         .delete()
         .eq('id', optionId);
@@ -336,7 +336,7 @@ const GestionCamposArea: React.FC<Props> = ({ areaId, areaName, onClose }) => {
       case 'text':
         return '📝';
       case 'textarea':
-        return '📄';
+        return '';
       case 'file':
         return '📎';
       case 'image':
@@ -344,7 +344,7 @@ const GestionCamposArea: React.FC<Props> = ({ areaId, areaName, onClose }) => {
       case 'date':
         return '📅';
       case 'select':
-        return '📋';
+        return '';
       default:
         return '❓';
     }
@@ -621,11 +621,11 @@ const GestionCamposArea: React.FC<Props> = ({ areaId, areaName, onClose }) => {
                     className="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-transparent text-gray-800"
                   >
                     <option value="text">📝 Texto corto</option>
-                    <option value="textarea">📄 Texto largo (descripción)</option>
+                    <option value="textarea">Texto largo (descripción)</option>
                     <option value="image">🖼️ Subir imagen</option>
                     <option value="file">📎 Subir archivo</option>
                     <option value="date">📅 Fecha</option>
-                    <option value="select">📋 Selección (opciones)</option>
+                    <option value="select">Selección (opciones)</option>
                   </select>
                 </div>
 

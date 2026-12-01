@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { supabase } from '../../../lib/supabase';
+import { api } from '../../../lib/api';
 import { errorMessage } from '../../../utils/errors';
 import type { ReportFormData } from '../../../types';
 
@@ -47,7 +47,7 @@ export const useStudentReports = () => {
       }
 
       // Buscar reportes del estudiante con información del área
-      const { data: reportsData, error: reportsError } = await supabase
+      const { data: reportsData, error: reportsError } = await api
         .from('area_submissions')
         .select(`
           *,

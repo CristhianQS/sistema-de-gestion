@@ -199,8 +199,8 @@ const GestionUsuarios: React.FC = () => {
         <div className="mb-4">
           <Alert tone="info">
             La base de datos aún usa los roles antiguos. Los permisos que ves se calculan a partir de ellos. Para
-            crear cuentas y asignar módulos, ejecuta en Supabase el archivo{' '}
-            <code className="font-mono">supabase/migrations/20261103_roles_y_modulos.sql</code>.
+            crear cuentas y asignar módulos, falta la tabla <code className="font-mono">admin_modules</code>: reinicia
+            la API para que cree las tablas que faltan.
           </Alert>
         </div>
       ) : null}

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { supabase } from '../lib/supabase';
+import { api } from '../lib/api';
 import { errorMessage } from '../utils/errors';
 
 interface UploadOptions {
@@ -7,7 +7,7 @@ interface UploadOptions {
   maxSizeMB?: number;
 }
 
-export const useSupabaseUpload = () => {
+export const useImageUpload = () => {
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -42,12 +42,9 @@ export const useSupabaseUpload = () => {
       setUploadProgress(30);
 
       // Subir archivo
-      const { error: uploadError } = await supabase.storage
+      const { error: uploadError } = await api.storage
         .from('images')
-        .upload(filePath, file, {
-          cacheControl: '3600',
-          upsert: false,
-        });
+        .upload(filePath, file);
 
       if (uploadError) {
         throw uploadError;
@@ -56,7 +53,7 @@ export const useSupabaseUpload = () => {
       setUploadProgress(70);
 
       // Obtener URL pública
-      const { data: urlData } = supabase.storage
+      const { data: urlData } = api.storage
         .from('images')
         .getPublicUrl(filePath);
 
@@ -74,16 +71,16 @@ export const useSupabaseUpload = () => {
 
   const deleteImage = async (imageUrl: string): Promise<boolean> => {
     try {
-      // Extraer el path de la URL
-      const url = new URL(imageUrl);
-      const pathParts = url.pathname.split('/images/');
+      // "/uploads/images/<ruta>" → "<ruta>"
+      const url = new URL(imageUrl, window.location.origin);
+      const pathParts = url.pathname.split('/uploads/images/');
       if (pathParts.length < 2) {
         throw new Error('URL inválida');
       }
 
-      const filePath = pathParts[1];
+      const filePath = decodeURIComponent(pathParts[1]);
 
-      const { error } = await supabase.storage
+      const { error } = await api.storage
         .from('images')
         .remove([filePath]);
 

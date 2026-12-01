@@ -28,7 +28,7 @@ const AdminHome: React.FC = () => {
           <Alert tone="info">Todavía no tienes módulos asignados. Pide a un super admin que te dé acceso.</Alert>
         </div>
       ) : (
-        <ul className="glass-light mt-6 divide-y divide-slate-200/70 overflow-hidden rounded-[28px]">
+        <ul className="glass-light mt-6 divide-y divide-slate-200/70 overflow-hidden rounded-md">
           {modules.map((m) => {
             const Icon = MODULE_VIEWS[m.key].icon;
             const readOnly = !can(m.key, 'edit');

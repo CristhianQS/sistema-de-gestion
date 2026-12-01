@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useModuleAccess } from '../../auth/ModuleAccessContext';
-import { supabase } from '../../../lib/supabase';
+import { api } from '../../../lib/api';
 import { errorMessage } from '../../../utils/errors';
 // xlsx (~400 KB) se carga solo al importar/exportar Excel
 const loadXLSX = () => import('xlsx');
@@ -51,7 +51,7 @@ const GestionDatosAlumnos: React.FC = () => {
       console.log('Iniciando carga de alumnos...');
 
       // Primero obtenemos el conteo total
-      const { count } = await supabase
+      const { count } = await api
         .from('data_alumnos')
         .select('*', { count: 'exact', head: true });
 
@@ -75,7 +75,7 @@ const GestionDatosAlumnos: React.FC = () => {
 
         console.log(`Cargando lote ${i + 1}/${totalBatches} (registros ${start}-${end})...`);
 
-        const { data, error } = await supabase
+        const { data, error } = await api
           .from('data_alumnos')
           .select('*')
           .order('estudiante', { ascending: true })
@@ -235,7 +235,7 @@ const GestionDatosAlumnos: React.FC = () => {
       }));
 
       // Insertar en la base de datos
-      const { error } = await supabase
+      const { error } = await api
         .from('data_alumnos')
         .insert(alumnosToInsert);
 
@@ -419,7 +419,7 @@ const GestionDatosAlumnos: React.FC = () => {
         <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm">
           <div className="overflow-x-auto">
             <table className="w-full">
-              <thead className="bg-gradient-to-r from-gray-50 to-gray-100">
+              <thead className="bg-slate-100">
                 <tr>
                   <th className="px-4 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
                     #

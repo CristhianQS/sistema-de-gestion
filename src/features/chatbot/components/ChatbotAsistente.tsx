@@ -11,8 +11,8 @@ import type { Docente } from '../../../services/database/docentes.service';
 import { createSubmission } from '../../../services/database/submissions.service';
 import { loadChatbotConfig } from '../../../services/database/chatbot-config.service';
 import { getAllAreaFields } from '../../../services/database/area-fields.service';
-import SupabaseImageUploader from '../../../components/SupabaseImageUploader';
-import { supabase } from '../../../lib/supabase';
+import ImageUploader from '../../../components/ImageUploader';
+import { api } from '../../../lib/api';
 import { errorMessage } from '../../../utils/errors';
 
 interface Message {
@@ -132,7 +132,7 @@ const ChatbotAsistente: React.FC = () => {
 
   const loadAreaFields = async (areaId: number) => {
     try {
-      const { data, error } = await supabase
+      const { data, error } = await api
         .from('area_fields')
         .select('*')
         .eq('area_id', areaId)
@@ -406,7 +406,7 @@ const ChatbotAsistente: React.FC = () => {
             }
 
             if (!Array.isArray(parsed)) {
-              const { data: selectionOpts } = await supabase
+              const { data: selectionOpts } = await api
                 .from('selection_options')
                 .select('option_value, option_label')
                 .eq('area_id', areaId)
@@ -936,7 +936,7 @@ const ChatbotAsistente: React.FC = () => {
                 <p className="text-xs text-brand-600 flex items-center gap-1">
                   En línea
                   {aiEnabled && (
-                    <span className="ml-1 px-2 py-0.5 bg-brand-100 text-brand-700 rounded-full text-xs font-medium">
+                    <span className="ml-1 px-2 py-0.5 bg-brand-100 text-brand-700 rounded text-xs font-medium">
                       🤖 IA
                     </span>
                   )}
@@ -954,7 +954,7 @@ const ChatbotAsistente: React.FC = () => {
           </div>
 
           {/* Mensajes */}
-          <div className="flex-1 overflow-y-auto p-4 bg-gradient-to-b from-gray-50 to-white">
+          <div className="flex-1 overflow-y-auto p-4 bg-paper">
             {messages.map((message) => (
               <div
                 key={message.id}
@@ -995,7 +995,7 @@ const ChatbotAsistente: React.FC = () => {
           <div className="p-4 bg-white border-t border-gray-200">
             {conversationState.step === 'waiting_images' && imageFields.length > 0 ? (
               <div className="space-y-2">
-                <SupabaseImageUploader
+                <ImageUploader
                   currentImageUrl=""
                   onImageUploaded={handleImageUpload}
                   onImageRemoved={() => {}}
@@ -1021,7 +1021,7 @@ const ChatbotAsistente: React.FC = () => {
                   onChange={(e) => setInputValue(e.target.value)}
                   onKeyPress={handleKeyPress}
                   placeholder="Escribe tu mensaje..."
-                  className="flex-1 px-4 py-2 border border-gray-300 rounded-full focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-200 transition-all"
+                  className="flex-1 px-4 py-2 border border-gray-300 rounded focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-200 transition-all"
                 />
                 <button
                   onClick={handleSend}

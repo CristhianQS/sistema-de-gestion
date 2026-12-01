@@ -1,4 +1,4 @@
-import { supabase } from '../../lib/supabase';
+import { api } from '../../lib/api';
 import type { AdminRole } from '../../types';
 
 /**
@@ -47,7 +47,7 @@ export async function getAdminsWithAreas({
   orderBy = { column: 'created_at', ascending: false },
   preferDirectArea = false,
 }: GetAdminsOptions = {}): Promise<AdminWithAreas[]> {
-  let query = supabase
+  let query = api
     .from('admin_user')
     .select(ADMIN_PUBLIC_COLUMNS)
     .order(orderBy.column, { ascending: orderBy.ascending });
@@ -63,7 +63,7 @@ export async function getAdminsWithAreas({
   // Relación usuario → áreas, en una sola consulta
   const userIds = admins.filter((a) => !usesDirectArea(a)).map((a) => a.id);
   const { data: links, error: linksError } = userIds.length
-    ? await supabase.from('user_areas').select('user_id, area_id').in('user_id', userIds)
+    ? await api.from('user_areas').select('user_id, area_id').in('user_id', userIds)
     : { data: [] as { user_id: number; area_id: number }[], error: null };
   if (linksError) throw linksError;
 
@@ -82,7 +82,7 @@ export async function getAdminsWithAreas({
   for (const ids of areaIdsByUser.values()) ids.forEach((id) => allAreaIds.add(id));
 
   const { data: areas, error: areasError } = allAreaIds.size
-    ? await supabase.from('areas').select('id, name').in('id', [...allAreaIds])
+    ? await api.from('areas').select('id, name').in('id', [...allAreaIds])
     : { data: [] as AreaRef[], error: null };
   if (areasError) throw areasError;
 
@@ -110,7 +110,7 @@ export interface AdminInput {
 
 /** ¿Existe otra cuenta con este email? */
 export async function isEmailTaken(email: string, exceptId?: number): Promise<boolean> {
-  let query = supabase.from('admin_user').select('id').eq('email', email);
+  let query = api.from('admin_user').select('id').eq('email', email);
   if (exceptId != null) query = query.neq('id', exceptId);
   const { data, error } = await query.limit(1);
   if (error) throw error;
@@ -118,7 +118,7 @@ export async function isEmailTaken(email: string, exceptId?: number): Promise<bo
 }
 
 export async function createAdminUser(input: AdminInput): Promise<number> {
-  const { data, error } = await supabase
+  const { data, error } = await api
     .from('admin_user')
     .insert([{ name: input.name, email: input.email, dni: input.dni, role: input.role, password: input.password }])
     .select('id')
@@ -130,11 +130,11 @@ export async function createAdminUser(input: AdminInput): Promise<number> {
 export async function updateAdminUser(id: number, input: AdminInput): Promise<void> {
   const updates: Record<string, unknown> = { name: input.name, email: input.email, dni: input.dni, role: input.role };
   if (input.password) updates.password = input.password;
-  const { error } = await supabase.from('admin_user').update(updates).eq('id', id);
+  const { error } = await api.from('admin_user').update(updates).eq('id', id);
   if (error) throw error;
 }
 
 export async function deleteAdminUser(id: number): Promise<void> {
-  const { error } = await supabase.from('admin_user').delete().eq('id', id);
+  const { error } = await api.from('admin_user').delete().eq('id', id);
   if (error) throw error;
 }

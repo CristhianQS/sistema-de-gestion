@@ -1,10 +1,7 @@
 /**
- * Sesión del panel cuando el backend es la API MySQL (VITE_BACKEND=mysql).
- * La API entrega un token firmado al iniciar sesión; se guarda aquí y se envía
- * en cada petición. Con Supabase en la nube no se usa.
+ * Sesión del panel. La API entrega un token firmado al iniciar sesión;
+ * se guarda aquí y se envía en cada petición.
  */
-
-export const USA_API_MYSQL = import.meta.env.VITE_BACKEND === 'mysql';
 
 const TOKEN_KEY = 'admin_token';
 

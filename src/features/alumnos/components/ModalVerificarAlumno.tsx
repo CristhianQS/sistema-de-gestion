@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { supabase } from '../../../lib/supabase';
+import { api } from '../../../lib/api';
 import { getDocenteByDni } from '../../../services/database/docentes.service';
 import type { Docente } from '../../../services/database/docentes.service';
 
@@ -53,7 +53,7 @@ const ModalVerificarAlumno: React.FC<Props> = ({ isOpen, onClose, onVerified, ar
       try {
         const docenteData = await getDocenteByDni(trimmedValue);
         if (docenteData) {
-          console.log('✅ Docente encontrado:', docenteData);
+          console.log('Docente encontrado:', docenteData);
           onVerified({ data: docenteData, tipo: 'docente' });
           setSearchValue('');
           setError('');
@@ -65,7 +65,7 @@ const ModalVerificarAlumno: React.FC<Props> = ({ isOpen, onClose, onVerified, ar
       }
 
       // PASO 2: Buscar en tabla de ALUMNOS por DNI
-      let { data, error: searchError } = await supabase
+      let { data, error: searchError } = await api
         .from('data_alumnos')
         .select('*')
         .eq('dni', trimmedValue)
@@ -79,7 +79,7 @@ const ModalVerificarAlumno: React.FC<Props> = ({ isOpen, onClose, onVerified, ar
         const codigoNum = parseInt(trimmedValue);
 
         if (!isNaN(codigoNum)) {
-          const { data: dataCode, error: errorCode } = await supabase
+          const { data: dataCode, error: errorCode } = await api
             .from('data_alumnos')
             .select('*')
             .eq('codigo', codigoNum)
@@ -93,7 +93,7 @@ const ModalVerificarAlumno: React.FC<Props> = ({ isOpen, onClose, onVerified, ar
       }
 
       if (searchError && searchError.code !== 'PGRST116') {
-        console.error('Error de Supabase:', searchError);
+        console.error('Error al buscar alumno:', searchError);
         setError('Error al buscar en la base de datos');
         setLoading(false);
         return;
@@ -105,7 +105,7 @@ const ModalVerificarAlumno: React.FC<Props> = ({ isOpen, onClose, onVerified, ar
         return;
       }
 
-      console.log('✅ Alumno encontrado:', data);
+      console.log('Alumno encontrado:', data);
       onVerified({ data, tipo: 'alumno' });
       setSearchValue('');
       setError('');

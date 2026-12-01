@@ -8,19 +8,37 @@ export interface PromptSegment {
   text: string;
 }
 
-/** Áreas que resuelven incidencias (las usa la IA para clasificar el ticket) */
-export const AREAS_RESPONSABLES: { nombre: string; descripcion: string }[] = [
-  { nombre: 'Laboratorios de Cómputo', descripcion: 'Incidentes tecnológicos dentro de laboratorios de cómputo.' },
-  { nombre: 'Soporte Técnico', descripcion: 'Incidentes de hardware y tecnología en aulas y otras áreas del campus fuera de laboratorios.' },
-  { nombre: 'Infraestructura TI', descripcion: 'Infraestructura de red y sistemas de vigilancia fuera de laboratorios.' },
-  { nombre: 'Mesa de Servicio', descripcion: 'Mesa de ayuda tecnológica general, cuentas institucionales, accesos, contraseñas, LAMB y soporte de software.' },
-  { nombre: 'Plataformas de Aprendizaje', descripcion: 'Soporte de la plataforma B-Learning y aulas virtuales.' },
-  { nombre: 'Limpieza', descripcion: 'Limpieza y saneamiento de espacios.' },
-  { nombre: 'Mantenimiento e Infraestructura', descripcion: 'Instalaciones físicas, electricidad, iluminación, mobiliario, puertas, ventanas, plomería, agua, aire acondicionado y ventilación.' },
-  { nombre: 'Seguridad y Salud en el Trabajo', descripcion: 'Asistencia médica, accidentes, lesiones y situaciones de salud que involucren a personas no estudiantes.' },
-  { nombre: 'Centro Médico', descripcion: 'Asistencia médica, primeros auxilios y situaciones de salud que involucren a estudiantes.' },
-  { nombre: 'Asuntos Académicos', descripcion: 'Gestión académica, horarios, cursos, aulas y asuntos relacionados con la programación académica.' },
+/**
+ * Área tal como la usa el bot: se arma con Panel → Áreas (solo las marcadas «Visible en el bot»).
+ * El nombre debe ser idéntico al del sistema: con él se asigna el reporte.
+ */
+export interface AreaBot {
+  nombre: string;
+  descripcion: string;
+  /** Qué datos extra pedir para esta área */
+  instrucciones: string;
+}
+
+/**
+ * Frases fijas para cuando el bot no puede ayudar. El sistema las busca en los
+ * mensajes para la retroalimentación: deben coincidir con backend/src/retro.js.
+ */
+export const FRASE_FUERA_DE_ALCANCE = 'Solo puedo ayudarte a registrar reportes de problemas del campus';
+export const FRASE_NO_ENTENDIDO = 'No logré entender tu mensaje';
+
+/** Áreas que nombran las reglas de vocabulario y clasificación (deben existir y estar visibles en el bot) */
+export const AREAS_EN_REGLAS = [
+  'Mantenimiento e Infraestructura', 'Soporte Técnico', 'Infraestructura TI', 'Laboratorios de Cómputo',
+  'Mesa de Servicio', 'Limpieza', 'Centro Médico', 'Seguridad y Salud en el Trabajo', 'Asuntos Académicos',
 ];
+
+const comparable = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim();
+
+/** Áreas que las reglas nombran pero no están visibles en el bot: la IA podría asignar reportes a un área inexistente */
+export function areasFaltantesEnReglas(areas: AreaBot[]): string[] {
+  const visibles = new Set(areas.map((a) => comparable(a.nombre)));
+  return AREAS_EN_REGLAS.filter((n) => !visibles.has(comparable(n)));
+}
 
 const TIPOS_INCIDENCIA = [
   'Computadora', 'Internet', 'WiFi', 'Cámara', 'Correo Institucional', 'Cuenta Institucional',
@@ -47,7 +65,11 @@ export interface UbicacionCampus {
   aulas: string[];
 }
 
-export function buildBuilderBotSegments(config: ChatbotConfig, ubicaciones: UbicacionCampus[] = []): PromptSegment[] {
+export function buildBuilderBotSegments(
+  config: ChatbotConfig,
+  ubicaciones: UbicacionCampus[] = [],
+  areas: AreaBot[] = [],
+): PromptSegment[] {
   const { sistemPrompts: sp, mensajes, validacion } = config;
 
   return [
@@ -194,9 +216,9 @@ Asistente: ✅ ¡Listo! Estamos registrando tu reporte.`,
     {
       key: 'areas',
       title: 'Áreas responsables',
-      hint: 'Áreas que resuelven incidencias. La IA elige una sola sin preguntarle al usuario.',
-      text: `Areas that resolve issues (elige solo una de estas, no inventes otras):
-${AREAS_RESPONSABLES.map((a) => `- ${a.nombre} — ${a.descripcion}`).join('\n')}
+      hint: 'Se genera con Panel → Áreas (las marcadas «Visible en el bot»). La IA elige una sola sin preguntarle al usuario.',
+      text: `Areas that resolve issues (elige solo una de estas y escribe su nombre exactamente igual; no inventes otras):
+${areas.map((a) => `- ${a.nombre} — ${a.descripcion}`).join('\n')}
 
 TIPO DE INCIDENCIA
 Choose the most appropriate short category. Examples:
@@ -216,30 +238,10 @@ Si el usuario menciona un lugar que no está en la lista (biblioteca, comedor, p
     {
       key: 'campos',
       title: 'Campos por área',
-      hint: 'Qué datos extra pedir según el área.',
+      hint: 'Qué datos extra pedir según el área. Se edita en Panel → Áreas.',
       text: `After Área and Tipo de incidencia are identified, collect additional fields required for that case. Do not collect unnecessary information.
 
-MANTENIMIENTO E INFRAESTRUCTURA, LIMPIEZA, CENTRO MÉDICO, SEGURIDAD Y SALUD EN EL TRABAJO
-- Ubicación (para que el equipo llegue al lugar)
-
-MESA DE SERVICIO, PLATAFORMAS DE APRENDIZAJE, ASUNTOS ACADÉMICOS
-- No pidas ubicación: son problemas de cuentas, sistemas o trámites.
-
-LABORATORIOS DE CÓMPUTO
-Use for any issue occurring inside computer laboratories.
-- Ubicación
-- Información adicional: leave empty unless the user provides extra useful information voluntarily.
-
-SOPORTE TÉCNICO
-- Ubicación
-
-INFRAESTRUCTURA TI
-Camera issues:
-- Ubicación
-- Información adicional: ID de cámara: [valor o vacío]
-If the user does not know the IP, store: Información adicional: IP de cámara: vacío
-Other Infraestructura TI issues:
-- Ubicación`,
+${areas.map((a) => `${a.nombre.toUpperCase()}\n- ${a.instrucciones.trim() || 'Sin datos extra: con el problema basta.'}`).join('\n\n')}`,
     },
     {
       key: 'prioridad',
@@ -275,8 +277,16 @@ No agregues nada más: el sistema guarda el reporte y le envía el número de re
       title: 'Restricciones',
       hint: 'Lo que el asistente nunca debe hacer.',
       text: `${bullets(sp.restricciones)}
-- No digas que el reporte ya fue resuelto ni des un número de ticket: solo el equipo puede hacerlo.
-- Si preguntan algo que no es un reporte del campus, indica amablemente que solo atiendes reportes.`,
+- No digas que el reporte ya fue resuelto ni des un número de ticket: solo el equipo puede hacerlo.`,
+    },
+    {
+      key: 'sin_ayuda',
+      title: 'Cuando no puedas ayudar',
+      hint: 'Frases fijas: el sistema las detecta para mostrar en Retroalimentación qué no supo resolver el bot.',
+      text: `Usa estas frases EXACTAS (el sistema las detecta para mejorar el asistente):
+- Si el mensaje no es un reporte de un problema del campus (horarios, notas, trámites, saludos sin problema, enlaces, etc.), responde: "${FRASE_FUERA_DE_ALCANCE}." y pregunta si tiene algún problema que reportar.
+- Si no entiendes lo que el usuario quiere decir, responde empezando con: "${FRASE_NO_ENTENDIDO}." y pídele que lo cuente con otras palabras.
+- Si el problema no corresponde a ninguna de las áreas de la lista, usa la más cercana; no inventes un área nueva.`,
     },
   ];
 }

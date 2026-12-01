@@ -69,7 +69,7 @@ const ReviewIndicator: React.FC<ReviewIndicatorProps> = ({
         {/* Tooltip al hacer hover */}
         {showTooltip && (reviewedAt || reviewedBy) && (
           <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-3 py-2 bg-gray-900 text-white text-xs rounded-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-10">
-            <div className="font-semibold">✅ Revisado</div>
+            <div className="font-semibold">Revisado</div>
             {reviewedAt && <div className="text-gray-300">📅 {formatDate(reviewedAt)}</div>}
             {reviewedBy && <div className="text-gray-300">👤 {reviewedBy}</div>}
             {/* Flecha */}

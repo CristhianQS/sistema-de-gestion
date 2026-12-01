@@ -173,7 +173,7 @@ El chatbot usa diseño tipo WhatsApp:
 ## 🔧 Dependencias
 
 - `openai` v4.73.0 - Cliente de OpenAI
-- `@supabase/supabase-js` - Base de datos
+- API propia (`src/lib/api.ts`) - Base de datos MySQL
 - `react` - Framework UI
 - `react-router-dom` - Navegación
 

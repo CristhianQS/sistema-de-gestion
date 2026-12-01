@@ -1,7 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { sincronizarRealtime, supabase, supabaseUrl } from '../../../lib/supabase';
-import { getToken, setToken, USA_API_MYSQL, vencimientoToken } from '../../../lib/sesion';
-import { ADMIN_PUBLIC_COLUMNS } from '../../../services/database/admins.service';
+import { actualizarSesionRealtime, API_URL } from '../../../lib/api';
+import { getToken, setToken, vencimientoToken } from '../../../lib/sesion';
 import { getUserAreaIds, getUserModules } from '../../../services/database/permissions.service';
 import { hasAccess, normalizeRole, type Access, type ModuleKey, type ModulePermissions, type Role } from '../modules';
 
@@ -45,8 +44,8 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
  */
 function readStoredUser(): AdminUser | null {
   try {
-    // Con la API MySQL la sesión vale mientras el token no venza
-    if (USA_API_MYSQL && !getToken()) {
+    // La sesión vale mientras el token no venza
+    if (!getToken()) {
       localStorage.removeItem(STORAGE_KEY);
       return null;
     }
@@ -91,39 +90,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (user) void reloadPermissions();
   }, [user, reloadPermissions]);
 
+  /** La API verifica la contraseña (cifrada) y devuelve un token de sesión */
   const login = useCallback(async (email: string, password: string) => {
-    if (USA_API_MYSQL) return loginApiMysql(email, password);
     try {
-      // La contraseña se compara en el servidor, pero no se devuelve
-      const { data, error } = await supabase
-        .from('admin_user')
-        .select(ADMIN_PUBLIC_COLUMNS)
-        .eq('email', email)
-        .eq('password', password)
-        .maybeSingle();
-
-      if (error || !data) {
-        return { success: false, message: 'Email o contraseña incorrectos' };
-      }
-
-      const sessionUser = data as AdminUser;
-      setUser(sessionUser);
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(sessionUser));
-      } catch {
-        // Sin almacenamiento disponible: la sesión dura hasta recargar
-      }
-      return { success: true, message: 'Inicio de sesión exitoso' };
-    } catch (error) {
-      console.error('Error:', error);
-      return { success: false, message: 'Error al conectar con el servidor' };
-    }
-  }, []);
-
-  /** API MySQL: la API verifica la contraseña (cifrada) y devuelve un token de sesión */
-  const loginApiMysql = async (email: string, password: string) => {
-    try {
-      const res = await fetch(`${supabaseUrl}/auth/v1/login`, {
+      const res = await fetch(`${API_URL}/api/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password }),
@@ -133,7 +103,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return { success: false, message: res.status === 401 ? 'Email o contraseña incorrectos' : body.message ?? 'No se pudo iniciar sesión' };
       }
       setToken(body.token);
-      sincronizarRealtime();
+      actualizarSesionRealtime();
       const sessionUser = body.user as AdminUser;
       setUser(sessionUser);
       try {
@@ -146,12 +116,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       console.error('Error:', error);
       return { success: false, message: 'Error al conectar con el servidor' };
     }
-  };
+  }, []);
 
   const logout = useCallback(() => {
     setUser(null);
     setToken(null);
-    sincronizarRealtime();
+    actualizarSesionRealtime();
     try {
       localStorage.removeItem(STORAGE_KEY);
     } catch {
@@ -159,9 +129,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, []);
 
-  // API MySQL: al vencer el token se cierra la sesión
+  // Al vencer el token se cierra la sesión
   useEffect(() => {
-    if (!USA_API_MYSQL || !user) return;
+    if (!user) return;
     const token = getToken();
     const exp = token ? vencimientoToken(token) : null;
     if (!exp) {

@@ -112,19 +112,19 @@ export function playNotificationSound(volume: number = 0.5): void {
  */
 export async function initializeBrowserNotifications(): Promise<boolean> {
   if (!isSupported()) {
-    console.log('ℹ️ Las notificaciones del navegador no están disponibles');
+    console.log('Las notificaciones del navegador no están disponibles');
     return false;
   }
 
   const currentPermission = Notification.permission;
 
   if (currentPermission === 'granted') {
-    console.log('✅ Notificaciones del navegador habilitadas');
+    console.log('Notificaciones del navegador habilitadas');
     return true;
   }
 
   if (currentPermission === 'denied') {
-    console.log('❌ Notificaciones del navegador denegadas por el usuario');
+    console.log('Notificaciones del navegador denegadas por el usuario');
     return false;
   }
 

@@ -181,29 +181,29 @@ const ModalDetalleReporte: React.FC<Props> = ({ isOpen, onClose, reporte, onUpda
   const others = answers.filter((a) => !a.image);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 p-0 backdrop-blur-sm sm:items-center sm:p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 p-0 sm:items-center sm:p-4" onClick={onClose}>
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="detalle-titulo"
         onClick={(e) => e.stopPropagation()}
-        className="glass-light flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-t-[28px] !bg-white/95 sm:rounded-[28px]"
+        className="glass-light flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-t-[28px] !bg-white/95 sm:rounded-md"
       >
         {/* Encabezado */}
         <header className="flex items-start gap-4 border-b border-slate-200/70 px-5 py-4 sm:px-6">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className={`rounded-full px-2.5 py-0.5 font-medium ring-1 ring-inset ${STATUS_PILL[reporte.status]}`}>
+              <span className={`rounded px-2.5 py-0.5 font-medium ring-1 ring-inset ${STATUS_PILL[reporte.status]}`}>
                 {STEPS[currentStep]?.label ?? reporte.status}
               </span>
-              <span className="rounded-full bg-brand-900/5 px-2.5 py-0.5 font-medium text-brand-900">{reporte.area_nombre}</span>
+              <span className="rounded bg-brand-900/5 px-2.5 py-0.5 font-medium text-brand-900">{reporte.area_nombre}</span>
               {reporte.es_docente ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 font-semibold text-amber-900">
+                <span className="inline-flex items-center gap-1 rounded bg-amber-100 px-2.5 py-0.5 font-semibold text-amber-900">
                   <BriefcaseBusiness className="h-3.5 w-3.5" /> Docente · prioridad
                 </span>
               ) : null}
               {viaAsistente ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-slate-700">
+                <span className="inline-flex items-center gap-1 rounded bg-slate-100 px-2.5 py-0.5 text-slate-700">
                   <Sparkles className="h-3 w-3" /> Enviado con el asistente
                 </span>
               ) : null}
@@ -212,13 +212,13 @@ const ModalDetalleReporte: React.FC<Props> = ({ isOpen, onClose, reporte, onUpda
                   href={telefono ? `https://wa.me/${telefono}` : undefined}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-emerald-800 hover:underline"
+                  className="inline-flex items-center gap-1 rounded bg-emerald-50 px-2.5 py-0.5 text-emerald-800 hover:underline"
                 >
                   <MessageCircle className="h-3 w-3" /> WhatsApp{telefono ? ` · +${telefono}` : ''}
                 </a>
               ) : null}
               {satisfaccion ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-amber-800" title="Calificación del usuario">
+                <span className="inline-flex items-center gap-1 rounded bg-amber-50 px-2.5 py-0.5 text-amber-800" title="Calificación del usuario">
                   <Star className="h-3 w-3 fill-current" /> {satisfaccion}/5
                 </span>
               ) : null}
@@ -363,7 +363,7 @@ const ModalDetalleReporte: React.FC<Props> = ({ isOpen, onClose, reporte, onUpda
                       key={o.value}
                       onClick={() => setSelectedTime(o.value)}
                       aria-pressed={selectedTime === o.value}
-                      className={`rounded-full px-3.5 py-1.5 text-sm transition-colors ${
+                      className={`rounded px-3.5 py-1.5 text-sm transition-colors ${
                         selectedTime === o.value ? 'bg-brand-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                       }`}
                     >
@@ -378,14 +378,14 @@ const ModalDetalleReporte: React.FC<Props> = ({ isOpen, onClose, reporte, onUpda
                       setSelectedTime('');
                     }}
                     disabled={updating}
-                    className="rounded-full px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
+                    className="rounded px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
                   >
                     Cancelar
                   </button>
                   <button
                     onClick={() => changeStatus('in_progress', selectedTime)}
                     disabled={!selectedTime || updating}
-                    className="rounded-full bg-brand-900 px-4 py-2 text-sm font-medium text-white hover:bg-brand-800 disabled:opacity-50"
+                    className="rounded bg-brand-900 px-4 py-2 text-sm font-medium text-white hover:bg-brand-800 disabled:opacity-50"
                   >
                     {updating ? 'Guardando…' : 'Pasar a En proceso'}
                   </button>
@@ -404,7 +404,7 @@ const ModalDetalleReporte: React.FC<Props> = ({ isOpen, onClose, reporte, onUpda
                         aria-checked={active}
                         disabled={updating || active}
                         onClick={() => (s.status === 'in_progress' ? setShowTimePicker(true) : changeStatus(s.status))}
-                        className={`rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
+                        className={`rounded px-4 py-1.5 text-sm font-medium transition-colors ${
                           active ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
                         }`}
                       >

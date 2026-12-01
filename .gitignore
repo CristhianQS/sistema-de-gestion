@@ -28,5 +28,3 @@ dist-ssr
 *.sln
 *.sw?
 
-# Supabase CLI
-supabase/.temp/

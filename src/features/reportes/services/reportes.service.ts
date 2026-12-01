@@ -1,4 +1,4 @@
-import { supabase } from '../../../lib/supabase';
+import { api } from '../../../lib/api';
 
 /**
  * Acceso a datos de la feature Reportes (area_submissions + nombre de área).
@@ -25,7 +25,7 @@ export async function getReportesConArea<T extends { area_id: number } = Reporte
 ): Promise<ReporteConArea<T>[]> {
   if (areaIds && areaIds.length === 0) return [];
 
-  let reportesQuery = supabase
+  let reportesQuery = api
     .from('area_submissions')
     .select('*')
     .order('prioridad', { ascending: false }) // Reportes de docentes (prioridad alta) primero
@@ -34,7 +34,7 @@ export async function getReportesConArea<T extends { area_id: number } = Reporte
 
   const [reportesRes, areasRes] = await Promise.all([
     reportesQuery,
-    supabase.from('areas').select('id, name'),
+    api.from('areas').select('id, name'),
   ]);
   if (reportesRes.error) throw reportesRes.error;
   if (areasRes.error) throw areasRes.error;
@@ -53,8 +53,8 @@ export async function getReportesDeArea<T extends { area_id: number } = ReporteR
   areaId: number
 ): Promise<{ areaNombre: string | null; reportes: ReporteConArea<T>[] }> {
   const [areaRes, reportesRes] = await Promise.all([
-    supabase.from('areas').select('name').eq('id', areaId).maybeSingle(),
-    supabase
+    api.from('areas').select('name').eq('id', areaId).maybeSingle(),
+    api
       .from('area_submissions')
       .select('*')
       .eq('area_id', areaId)
@@ -81,7 +81,7 @@ export async function updateReporteStatus(
   newStatus: string,
   estimatedTime?: string
 ): Promise<void> {
-  const { data: current, error: fetchError } = await supabase
+  const { data: current, error: fetchError } = await api
     .from('area_submissions')
     .select('form_data')
     .eq('id', reporteId)
@@ -95,7 +95,7 @@ export async function updateReporteStatus(
     delete formData.estimated_time;
   }
 
-  const { error } = await supabase
+  const { error } = await api
     .from('area_submissions')
     .update({ status: newStatus, form_data: formData })
     .eq('id', reporteId);
@@ -109,16 +109,13 @@ export async function updateReporteStatus(
  * No bloquea ni hace fallar el cambio de estado si el aviso no se puede enviar.
  */
 export function notificarEstado(reporteId: number): void {
-  supabase.functions
-    .invoke('notificar-estado', { body: { id: reporteId } })
-    .then(({ error }) => {
-      if (error) console.warn('No se pudo avisar por WhatsApp:', error.message);
-    })
-    .catch((e) => console.warn('No se pudo avisar por WhatsApp:', e));
+  void api.llamar('whatsapp/notificar-estado', { id: reporteId }).then(({ error }) => {
+    if (error) console.warn('No se pudo avisar por WhatsApp:', error.message);
+  });
 }
 
 /** Cambio de estado simple, sin tocar form_data (vista Admin Oro). */
 export async function setReporteStatus(reporteId: number, newStatus: string): Promise<void> {
-  const { error } = await supabase.from('area_submissions').update({ status: newStatus }).eq('id', reporteId);
+  const { error } = await api.from('area_submissions').update({ status: newStatus }).eq('id', reporteId);
   if (error) throw error;
 }
