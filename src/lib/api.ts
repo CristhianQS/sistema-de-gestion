@@ -37,7 +37,14 @@ function cabeceras(extra: Record<string, string> = {}): Record<string, string> {
   return token ? { ...extra, Authorization: `Bearer ${token}` } : extra;
 }
 
+/** Se llama cuando la API responde 401 (sin sesión o sesión vencida). Lo registra AuthContext. */
+let alNoAutorizado: (() => void) | null = null;
+export function alVencerSesion(fn: (() => void) | null) {
+  alNoAutorizado = fn;
+}
+
 async function leerError(res: Response): Promise<ApiError> {
+  if (res.status === 401) alNoAutorizado?.();
   const cuerpo = await res.json().catch(() => null);
   if (cuerpo && typeof cuerpo === 'object') {
     return {

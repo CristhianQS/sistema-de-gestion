@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { actualizarSesionRealtime, API_URL } from '../../../lib/api';
+import { actualizarSesionRealtime, alVencerSesion, API_URL } from '../../../lib/api';
 import { getToken, setToken, vencimientoToken } from '../../../lib/sesion';
 import { getUserAreaIds, getUserModules } from '../../../services/database/permissions.service';
 import { hasAccess, normalizeRole, type Access, type ModuleKey, type ModulePermissions, type Role } from '../modules';
@@ -35,6 +35,8 @@ interface AuthContextType {
 }
 
 const STORAGE_KEY = 'admin_user';
+/** Marca para que la portada avise que la sesión venció */
+export const AVISO_SESION_VENCIDA = 'sesion_vencida';
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
@@ -46,6 +48,8 @@ function readStoredUser(): AdminUser | null {
   try {
     // La sesión vale mientras el token no venza
     if (!getToken()) {
+      // Había una sesión guardada pero su token venció: avisar en la portada
+      if (localStorage.getItem(STORAGE_KEY)) sessionStorage.setItem(AVISO_SESION_VENCIDA, '1');
       localStorage.removeItem(STORAGE_KEY);
       return null;
     }
@@ -129,17 +133,36 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, []);
 
-  // Al vencer el token se cierra la sesión
+  // Sesión vencida: se cierra y se avisa en la portada. Se revisa con el reloj real (un
+  // setTimeout largo no avanza mientras la computadora duerme), al volver a la pestaña y
+  // cada vez que la API responde 401.
   useEffect(() => {
     if (!user) return;
-    const token = getToken();
-    const exp = token ? vencimientoToken(token) : null;
-    if (!exp) {
+    const vencer = () => {
+      try {
+        sessionStorage.setItem(AVISO_SESION_VENCIDA, '1');
+      } catch {
+        // ignorar
+      }
       logout();
-      return;
-    }
-    const timer = setTimeout(logout, Math.max(0, Math.min(exp * 1000 - Date.now(), 2 ** 31 - 1)));
-    return () => clearTimeout(timer);
+    };
+    const revisar = () => {
+      const token = getToken();
+      const exp = token ? vencimientoToken(token) : null;
+      if (!exp || exp * 1000 <= Date.now()) vencer();
+    };
+    revisar();
+    const intervalo = setInterval(revisar, 60_000);
+    const alVolver = () => document.visibilityState === 'visible' && revisar();
+    document.addEventListener('visibilitychange', alVolver);
+    window.addEventListener('focus', revisar);
+    alVencerSesion(vencer);
+    return () => {
+      clearInterval(intervalo);
+      document.removeEventListener('visibilitychange', alVolver);
+      window.removeEventListener('focus', revisar);
+      alVencerSesion(null);
+    };
   }, [user, logout]);
 
   const role = user ? normalizeRole(user.role) : null;
