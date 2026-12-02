@@ -14,18 +14,18 @@ const AvisoPromptBot: React.FC = () => {
   if (!desactualizado && faltantes.length === 0) return null;
 
   return (
-    <div role="status" className="border-b border-amber-300 bg-amber-50 px-4 py-2.5 text-sm text-amber-900 sm:px-6">
-      <div className="mx-auto flex max-w-[90rem] flex-wrap items-center gap-x-3 gap-y-1">
-        <AlertTriangle className="h-4 w-4 shrink-0" />
+    <div role="status" className="ios-card px-4 py-3 text-sm text-slate-800">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <AlertTriangle className="h-5 w-5 shrink-0 text-ios-orange" strokeWidth={1.75} />
         <span className="font-medium">
           {desactualizado
             ? 'El prompt del bot de WhatsApp está desactualizado.'
             : `Las reglas del bot nombran áreas que no están en el sistema: ${faltantes.join(', ')}.`}
         </span>
-        <span className="text-amber-800">
+        <span className="text-ios-label2">
           {desactualizado ? 'El bot no conoce los últimos cambios de áreas, pabellones o configuración.' : ''}
         </span>
-        <Link to="/admin/chatbot" className="ml-auto font-semibold underline underline-offset-2 hover:text-amber-950">
+        <Link to="/admin/chatbot" className="ml-auto rounded-full bg-tint px-3.5 py-1.5 font-semibold text-white hover:bg-tint-hover">
           Revisar y actualizar
         </Link>
       </div>

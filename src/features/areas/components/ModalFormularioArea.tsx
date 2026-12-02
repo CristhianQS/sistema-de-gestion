@@ -528,7 +528,7 @@ const ModalFormularioArea: React.FC<Props> = ({ isOpen, onClose, areaId, areaNam
                   </button>
                   <button
                     type="submit"
-                    className="flex-1 bg-brand-600 text-white px-4 py-3 rounded-lg hover:bg-brand-700 transition-colors font-medium disabled:opacity-50"
+                    className="flex-1 bg-brand-600 text-white px-4 py-3 rounded-lg hover:bg-tint transition-colors font-medium disabled:opacity-50"
                     disabled={submitting}
                   >
                     {submitting ? 'Enviando...' : 'Enviar Formulario'}

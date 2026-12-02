@@ -9,7 +9,7 @@ import ReviewIndicator from './ReviewIndicator';
 import { markAsReviewed } from '../../../services/database/submissions.service';
 import { useAuth } from '../../auth/context/AuthContext';
 import { useModuleAccess } from '../../auth/ModuleAccessContext';
-import { Button, PageHeader, Spinner } from '../../../components/ui';
+import { Button, PageHeader, Spinner, Alert } from '../../../components/ui';
 
 interface Reporte {
   id: number;
@@ -134,6 +134,7 @@ const VisualizarReportes: React.FC<Props> = ({ areaIds }) => {
     data: reportes = [],
     isLoading: loading,
     isFetching: refreshing,
+    isError,
     refetch,
   } = useQuery({
     queryKey: ['reportes', areaIds],
@@ -254,6 +255,17 @@ const VisualizarReportes: React.FC<Props> = ({ areaIds }) => {
   const selectedReporte = selectedId == null ? null : reportes.find((r) => r.id === selectedId) ?? null;
 
   if (loading) return <Spinner />;
+  // Un error no debe verse como "0 reportes"
+  if (isError) {
+    return (
+      <Alert tone="error">
+        No se pudieron cargar los reportes.{' '}
+        <button onClick={() => refetch()} className="font-semibold underline underline-offset-2">
+          Intentar de nuevo
+        </button>
+      </Alert>
+    );
+  }
 
   const pct = (n: number) => (stats.all ? (n / stats.all) * 100 : 0);
   const resolvedPct = Math.round(pct(stats.resolved));
@@ -323,7 +335,7 @@ const VisualizarReportes: React.FC<Props> = ({ areaIds }) => {
                 aria-selected={active}
                 onClick={() => setFilter(t.key)}
                 className={`flex shrink-0 items-center gap-2 rounded px-3.5 py-2 text-sm font-medium transition-colors ${
-                  active ? 'bg-brand-900 text-white shadow-sm' : 'text-slate-600 hover:bg-white/80 hover:text-slate-900'
+                  active ? 'bg-tint text-white shadow-sm' : 'text-slate-600 hover:bg-white/80 hover:text-slate-900'
                 }`}
               >
                 {t.dot ? <span className={`h-2 w-2 rounded-full ${t.dot}`} /> : null}
@@ -353,7 +365,7 @@ const VisualizarReportes: React.FC<Props> = ({ areaIds }) => {
                 setSearchTerm('');
                 setFilter('all');
               }}
-              className="mt-3 rounded bg-brand-900 px-4 py-2 text-sm font-medium text-white hover:bg-brand-800"
+              className="mt-3 rounded bg-tint px-4 py-2 text-sm font-medium text-white hover:bg-tint"
             >
               Quitar filtros
             </button>
@@ -388,10 +400,10 @@ const VisualizarReportes: React.FC<Props> = ({ areaIds }) => {
                   className="group flex cursor-pointer gap-3 px-4 py-4 transition-colors hover:bg-white/70 focus-visible:bg-white focus-visible:outline-none sm:gap-4 sm:px-5"
                 >
                   <span
-                    className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${reporte.es_docente ? 'bg-amber-400 text-amber-950' : 'bg-slate-100 text-slate-600'}`}
+                    className={`mt-1 flex w-6 shrink-0 justify-center ${reporte.es_docente ? 'text-ios-orange' : 'text-slate-400'}`}
                     title={reporte.es_docente ? 'Docente' : 'Alumno'}
                   >
-                    <Avatar className="h-5 w-5" />
+                    <Avatar className="h-6 w-6" strokeWidth={1.5} />
                     <span className="sr-only">{reporte.es_docente ? 'Docente' : 'Alumno'}</span>
                   </span>
                   <div className="grid min-w-0 flex-1 gap-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
@@ -411,7 +423,7 @@ const VisualizarReportes: React.FC<Props> = ({ areaIds }) => {
                           <Sparkles className="h-3 w-3" /> Asistente
                         </span>
                       ) : null}
-                      <span className="rounded bg-brand-900/5 px-2.5 py-0.5 text-xs font-medium text-brand-900">
+                      <span className="rounded bg-tint-soft px-2.5 py-0.5 text-xs font-medium text-brand-900">
                         {reporte.area_nombre}
                       </span>
                       {fd.canal === 'whatsapp' ? (

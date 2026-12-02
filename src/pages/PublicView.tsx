@@ -1,7 +1,26 @@
 import React, { Suspense, lazy, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronRight, MapPin, Search, X } from 'lucide-react';
+import {
+  Building2,
+  ChevronRight,
+  ClipboardCheck,
+  GraduationCap,
+  Headset,
+  Laptop,
+  MapPin,
+  Monitor,
+  Network,
+  Projector,
+  Search,
+  Server,
+  ShieldCheck,
+  SprayCan,
+  Stethoscope,
+  Wrench,
+  X,
+  type LucideIcon,
+} from 'lucide-react';
 import { getSalonById } from '../services/database/pabellones.service';
 
 // Los modales y el chatbot se descargan recién cuando hacen falta: la portada
@@ -11,7 +30,7 @@ const ModalVerificarAlumno = lazy(() => import('../features/alumnos/components/M
 const ModalFormularioArea = lazy(() => import('../features/areas/components/ModalFormularioArea'));
 const StudentReportsModal = lazy(() => import('../features/alumnos/components/StudentReportsModal'));
 const ChatbotAsistente = lazy(() => import('../features/chatbot/components/ChatbotAsistente'));
-import { useAuth } from '../features/auth/context/AuthContext';
+import { AVISO_SESION_VENCIDA, useAuth } from '../features/auth/context/AuthContext';
 import type { Area, DataAlumno } from '../lib/api';
 import type { Docente } from '../services/database/docentes.service';
 import { getAllAreasUnpaginated } from '../services/database/areas.service';
@@ -36,12 +55,36 @@ const normalize = (s: string) =>
     .replace(/[̀-ͯ]/g, '')
     .toLowerCase();
 
-const FilaCargando = () => (
-  <li className="flex animate-pulse flex-col gap-2 px-4 py-4">
-    <span className="h-4 w-48 bg-slate-200" />
-    <span className="h-3 w-80 max-w-full bg-slate-100" />
+const TarjetaCargando = () => (
+  <li className="ios-card flex h-[5.5rem] animate-pulse items-center gap-4 px-4">
+    <span className="h-6 w-6 shrink-0 rounded-full bg-slate-200" />
+    <span className="flex-1 space-y-2">
+      <span className="block h-4 w-40 rounded-full bg-slate-200" />
+      <span className="block h-3 w-56 max-w-full rounded-full bg-slate-100" />
+    </span>
   </li>
 );
+
+/** Ícono de línea y color de sistema de iOS según el nombre del área */
+const ICONOS: [RegExp, LucideIcon, string][] = [
+  [/acad[eé]mic/i, GraduationCap, 'text-ios-indigo'],
+  [/m[eé]dic/i, Stethoscope, 'text-ios-red'],
+  [/seguridad|salud/i, ShieldCheck, 'text-ios-pink'],
+  [/infraestructura ti|redes?\b/i, Network, 'text-ios-teal'],
+  [/laboratorio/i, Monitor, 'text-ios-blue'],
+  [/limpieza/i, SprayCan, 'text-ios-green'],
+  [/mantenimiento/i, Wrench, 'text-ios-orange'],
+  [/mesa de servicio/i, Headset, 'text-ios-cyan'],
+  [/plataforma|aprendizaje/i, Laptop, 'text-ios-purple'],
+  [/soporte/i, Projector, 'text-ios-mint'],
+  [/\bdti\b|tecnolog/i, Server, 'text-ios-gray'],
+];
+const iconoDe = (nombre: string): [LucideIcon, string] => {
+  const m = ICONOS.find(([re]) => re.test(nombre));
+  return m ? [m[1], m[2]] : [Building2, 'text-ios-blue'];
+};
+
+const BUSQUEDAS_FRECUENTES = ['proyector', 'wifi', 'carpetas', 'limpieza', 'contraseña'];
 
 const PublicView: React.FC = () => {
   const [isModalLoginOpen, setIsModalLoginOpen] = useState(false);
@@ -57,6 +100,16 @@ const PublicView: React.FC = () => {
   const [search, setSearch] = useState('');
   const deferredSearch = useDeferredValue(search);
   const { user } = useAuth();
+  // Si se llegó aquí porque la sesión del panel venció, se avisa (una sola vez)
+  const [sesionVencida, setSesionVencida] = useState(() => {
+    try {
+      const v = sessionStorage.getItem(AVISO_SESION_VENCIDA) === '1';
+      sessionStorage.removeItem(AVISO_SESION_VENCIDA);
+      return v;
+    } catch {
+      return false;
+    }
+  });
   const navigate = useNavigate();
 
   // QR del salón: /?salon=ID abre la portada con la ubicación ya elegida
@@ -127,159 +180,195 @@ const PublicView: React.FC = () => {
 
   return (
     <div className="flex min-h-screen flex-col bg-paper">
-      <a href="#contenido" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:bg-white focus:px-3 focus:py-2">
+      <a href="#contenido" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded-full focus:bg-white focus:px-4 focus:py-2">
         Ir al contenido
       </a>
 
-      {/* ===================== Encabezado institucional ===================== */}
-      <header className="border-t-4 border-accent bg-brand-900 text-white">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+      {/* ===================== Barra flotante de vidrio (Liquid Glass) ===================== */}
+      <div className="sticky top-3 z-30 px-3 sm:px-6">
+        <header className="glass-bar mx-auto flex h-14 max-w-5xl items-center justify-between gap-3 rounded-[22px] pl-3 pr-2">
           <BrandLogo />
-          <nav className="flex items-center gap-5 text-sm">
-            <button onClick={() => openReports()} className="whitespace-nowrap font-semibold text-white underline-offset-4 hover:underline">
+          <nav className="flex items-center gap-1.5">
+            <button
+              onClick={() => openReports()}
+              className="whitespace-nowrap rounded-full px-3.5 py-2 text-[15px] font-semibold text-tint hover:bg-tint-soft"
+            >
               <span className="sm:hidden">Mi reporte</span>
               <span className="hidden sm:inline">Consultar mi reporte</span>
             </button>
             <button
               onClick={() => setIsModalLoginOpen(true)}
-              className="hidden text-brand-100 underline-offset-4 hover:text-white hover:underline sm:inline"
+              className="hidden whitespace-nowrap rounded-full bg-tint px-4 py-2 text-[15px] font-semibold text-white hover:bg-tint-hover sm:inline"
             >
-              Acceso para personal
+              Acceso personal
             </button>
           </nav>
-        </div>
-      </header>
+        </header>
+      </div>
 
-      <main id="contenido" className="mx-auto w-full max-w-6xl flex-1 px-4 pb-16 pt-8 sm:px-6 sm:pt-10">
-        <p className="text-sm text-slate-600">Campus Juliaca · Mesa de reportes</p>
-        <h1 className="mt-1 max-w-3xl text-3xl font-semibold leading-tight text-slate-900 sm:text-[2.6rem]">
-          Reportar un problema en el campus
-        </h1>
-        <p className="mt-3 max-w-2xl text-lg leading-relaxed text-slate-700">
-          Avisa a la oficina responsable sobre fallas en aulas, laboratorios, baños, internet o cualquier servicio del
-          campus. Te damos un número de reporte para que sigas su avance.
-        </p>
+      <main id="contenido" className="mx-auto w-full max-w-5xl flex-1 px-4 pb-16 sm:px-6">
+        {sesionVencida ? (
+          <div role="status" className="ios-card mt-6 flex flex-wrap items-center gap-3 px-5 py-3.5 text-[15px] text-slate-800">
+            <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-ios-orange" />
+            <span className="flex-1">Tu sesión del panel venció. Vuelve a iniciar sesión para seguir trabajando.</span>
+            <button
+              onClick={() => {
+                setSesionVencida(false);
+                setIsModalLoginOpen(true);
+              }}
+              className="font-semibold text-tint"
+            >
+              Iniciar sesión
+            </button>
+          </div>
+        ) : null}
+
+        {/* ===================== Título grande y búsqueda ===================== */}
+        <section className="pt-10 sm:pt-14">
+          <p className="text-[15px] font-semibold text-tint">Mesa de reportes · Campus Juliaca</p>
+          <h1 className="mt-2 max-w-3xl text-[2.4rem] font-bold leading-[1.08] tracking-tight text-slate-900 sm:text-[3.4rem]">
+            ¿Qué problema quieres reportar?
+          </h1>
+          <p className="mt-4 max-w-2xl text-[17px] leading-relaxed text-ios-label2">
+            Cuéntanos qué falla en el campus y lo enviamos al área responsable. Recibirás un número para seguir tu reporte.
+          </p>
+
+          <label className="relative mt-8 block max-w-2xl">
+            <span className="sr-only">Buscar por problema o área</span>
+            <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-ios-gray" strokeWidth={1.75} />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Buscar: proyector, internet, baño…"
+              className="ios-field w-full rounded-2xl border-0 py-3.5 pl-12 pr-4 text-[17px] text-slate-900 placeholder:text-ios-gray focus:bg-white focus:outline-none focus:ring-2 focus:ring-tint/40"
+            />
+          </label>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {BUSQUEDAS_FRECUENTES.map((b) => (
+              <button
+                key={b}
+                onClick={() => setSearch(b)}
+                className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors ${
+                  search === b ? 'bg-tint text-white' : 'bg-white text-slate-700 shadow-[0_0_0_0.5px_rgb(0_0_0/0.08)] hover:bg-slate-50'
+                }`}
+              >
+                {b}
+              </button>
+            ))}
+          </div>
+        </section>
 
         {ubicacionInicial ? (
-          <div className="mt-6 flex max-w-3xl items-start gap-3 border-l-4 border-brand-700 bg-white px-4 py-3">
-            <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-brand-700" />
+          <div className="ios-card mt-8 flex items-center gap-3 px-4 py-3">
+            <MapPin className="h-5 w-5 shrink-0 text-tint" strokeWidth={1.5} />
             <p className="flex-1 text-[15px] text-slate-800">
               Reportando desde <strong>{ubicacionInicial.pabellon.nombre} · {ubicacionInicial.salon.nombre}</strong>. Elige el
               área del problema.
             </p>
-            <button onClick={quitarSalonQr} className="p-1 text-slate-500 hover:text-slate-900" aria-label="Quitar ubicación">
+            <button onClick={quitarSalonQr} className="rounded-full bg-ios-fill p-1.5 text-ios-gray hover:text-slate-700" aria-label="Quitar ubicación">
               <X className="h-4 w-4" />
             </button>
           </div>
         ) : null}
 
-        <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
-          {/* ===================== Áreas ===================== */}
-          <section aria-labelledby="titulo-areas">
-            <div className="flex flex-wrap items-end justify-between gap-3 border-b-2 border-slate-900 pb-2">
-              <h2 id="titulo-areas" className="text-xl font-semibold text-slate-900">
-                Elige el área
-              </h2>
-              {!loading && !loadError ? (
-                <span className="text-sm text-slate-600">{areas.length} áreas</span>
-              ) : null}
-            </div>
-
-            <label className="mt-4 block">
-              <span className="mb-1 block text-sm font-medium text-slate-800">Buscar por problema o área</span>
-              <span className="relative block">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
-                <input
-                  type="search"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Ej.: proyector, internet, limpieza"
-                  className="w-full border border-slate-500 bg-white py-2.5 pl-9 pr-3 text-[15px] focus:border-brand-800 focus:outline-none focus:ring-2 focus:ring-brand-800/25"
-                />
-              </span>
-            </label>
-
-            {loadError ? (
-              <p className="mt-6 border-l-4 border-red-700 bg-white px-4 py-3 text-[15px] text-red-900">
-                No se pudieron cargar las áreas. Revisa tu conexión y recarga la página.
-              </p>
+        {/* ===================== Áreas ===================== */}
+        <section aria-labelledby="titulo-areas" className="mt-12">
+          <div className="flex items-end justify-between gap-3 px-1">
+            <h2 id="titulo-areas" className="text-[1.5rem] font-bold text-slate-900">
+              {search.trim() ? `Resultados para «${search.trim()}»` : 'Áreas'}
+            </h2>
+            {search.trim() ? (
+              <button onClick={() => setSearch('')} className="text-[15px] font-semibold text-tint">
+                Ver todas
+              </button>
             ) : (
-              <ul className="mt-4 divide-y divide-slate-300 border-y border-slate-300 bg-white">
-                {loading
-                  ? Array.from({ length: 6 }, (_, i) => <FilaCargando key={i} />)
-                  : filteredAreas.map((area) => (
+              !loading && !loadError ? <span className="text-[15px] text-ios-label2">{areas.length} áreas</span> : null
+            )}
+          </div>
+
+          {loadError ? (
+            <p className="ios-card mt-4 px-5 py-4 text-[15px] text-ios-red">
+              No se pudieron cargar las áreas. Revisa tu conexión y recarga la página.
+            </p>
+          ) : (
+            <ul className="mt-4 grid gap-3 md:grid-cols-2">
+              {loading
+                ? Array.from({ length: 6 }, (_, i) => <TarjetaCargando key={i} />)
+                : filteredAreas.map((area) => {
+                    const [Icono, color] = iconoDe(area.name);
+                    return (
                       <li key={area.id}>
                         <button
                           onClick={() => handleAreaClick(area)}
-                          className="group flex w-full items-center gap-4 px-4 py-4 text-left hover:bg-brand-50 focus-visible:bg-brand-50"
+                          className="ios-card group flex h-full w-full items-center gap-4 px-4 py-4 text-left transition-transform hover:bg-white active:scale-[0.985]"
                         >
+                          <Icono className={`h-6 w-6 shrink-0 ${color}`} strokeWidth={1.5} />
                           <span className="min-w-0 flex-1">
-                            <span className="block text-[17px] font-semibold text-brand-900 underline-offset-4 group-hover:underline">
-                              {area.name}
-                            </span>
+                            <span className="block text-[17px] font-semibold text-slate-900">{area.name}</span>
                             {area.description ? (
-                              <span className="mt-0.5 block text-[15px] leading-snug text-slate-600">{area.description}</span>
+                              <span className="mt-0.5 line-clamp-2 text-[15px] leading-snug text-ios-label2">{area.description}</span>
                             ) : null}
                           </span>
-                          <ChevronRight className="h-5 w-5 shrink-0 text-slate-400 group-hover:text-brand-900" />
+                          <ChevronRight className="h-5 w-5 shrink-0 text-[#c4c4c7] transition-colors group-hover:text-ios-gray" />
                         </button>
                       </li>
-                    ))}
-                {!loading && filteredAreas.length === 0 ? (
-                  <li className="px-4 py-6 text-[15px] text-slate-700">
-                    Ninguna área coincide con «{search}». Prueba con otra palabra o usa el asistente de abajo a la derecha.
-                  </li>
-                ) : null}
-              </ul>
-            )}
-          </section>
+                    );
+                  })}
+              {!loading && filteredAreas.length === 0 ? (
+                <li className="ios-card px-5 py-8 text-center text-[15px] text-ios-label2 md:col-span-2">
+                  Ninguna área coincide con «{search}». Prueba con otra palabra o pregúntale al asistente (abajo a la derecha).
+                </li>
+              ) : null}
+            </ul>
+          )}
+        </section>
 
-          {/* ===================== Columna lateral ===================== */}
-          <aside className="space-y-8">
-            <form onSubmit={openReports} className="border-t-4 border-brand-900 bg-white p-5">
-              <h2 className="text-lg font-semibold text-slate-900">Consultar un reporte</h2>
-              <p className="mt-1 text-[15px] text-slate-600">Mira si tu reporte fue recibido, está en proceso o ya se resolvió.</p>
-              <label className="mt-4 block">
-                <span className="mb-1 block text-sm font-medium text-slate-800">Código de estudiante</span>
-                <input
-                  inputMode="numeric"
-                  value={reportCode}
-                  onChange={(e) => setReportCode(e.target.value)}
-                  placeholder="Ej.: 202012345"
-                  className="w-full border border-slate-500 bg-white px-3 py-2 text-[15px] focus:border-brand-800 focus:outline-none focus:ring-2 focus:ring-brand-800/25"
-                />
-              </label>
-              <button type="submit" className="mt-3 w-full bg-brand-900 px-4 py-2.5 text-[15px] font-semibold text-white hover:bg-brand-800">
-                Consultar
-              </button>
-            </form>
+        {/* ===================== Seguimiento y pasos ===================== */}
+        <section className="mt-12 grid gap-6 md:grid-cols-2">
+          <form onSubmit={openReports} className="ios-card p-6">
+            <ClipboardCheck className="h-6 w-6 text-tint" strokeWidth={1.5} />
+            <h2 className="mt-3 text-[1.25rem] font-bold text-slate-900">Consulta tu reporte</h2>
+            <p className="mt-1 text-[15px] text-ios-label2">Mira si fue recibido, está en proceso o ya se resolvió.</p>
+            <label className="mt-5 block">
+              <span className="sr-only">Código de estudiante</span>
+              <input
+                inputMode="numeric"
+                value={reportCode}
+                onChange={(e) => setReportCode(e.target.value)}
+                placeholder="Código de estudiante"
+                className="ios-field w-full border-0 px-4 py-3 text-[17px] placeholder:text-ios-gray focus:bg-white focus:outline-none focus:ring-2 focus:ring-tint/40"
+              />
+            </label>
+            <button type="submit" className="mt-3 w-full rounded-full bg-tint px-4 py-3 text-[17px] font-semibold text-white hover:bg-tint-hover">
+              Consultar
+            </button>
+          </form>
 
-            <section>
-              <h2 className="border-b border-slate-300 pb-2 text-lg font-semibold text-slate-900">Cómo funciona</h2>
-              <ol className="mt-3 list-decimal space-y-2 pl-5 text-[15px] text-slate-700 marker:font-semibold marker:text-slate-900">
-                {STEPS.map((s) => (
-                  <li key={s}>{s}</li>
-                ))}
-              </ol>
-            </section>
-
-            <section>
-              <h2 className="border-b border-slate-300 pb-2 text-lg font-semibold text-slate-900">¿No sabes qué área elegir?</h2>
-              <p className="mt-3 text-[15px] text-slate-700">
-                Escríbele al asistente (botón abajo a la derecha): te pregunta qué pasó y elige el área por ti.
-              </p>
-            </section>
-          </aside>
-        </div>
+          <div>
+            <h2 className="px-1 text-[1.25rem] font-bold text-slate-900">Cómo funciona</h2>
+            <ol className="ios-card mt-3 overflow-hidden">
+              {STEPS.map((paso, i) => (
+                <li key={paso} className="flex items-center gap-4 px-4">
+                  <span className="w-5 shrink-0 text-center text-[15px] font-semibold tabular-nums text-ios-gray">{i + 1}</span>
+                  <span className={`flex-1 py-4 text-[15px] leading-snug text-slate-800 ${i < STEPS.length - 1 ? 'border-b-[0.5px] border-ios-separator' : ''}`}>
+                    {paso}
+                  </span>
+                </li>
+              ))}
+            </ol>
+            <p className="mt-3 px-1 text-[13px] text-ios-label2">
+              ¿No sabes qué área elegir? El asistente (abajo a la derecha) te pregunta qué pasó y la elige por ti.
+            </p>
+          </div>
+        </section>
       </main>
 
-      <footer className="border-t border-slate-300 bg-white">
-        <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-6 text-sm text-slate-600 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <p>Universidad Peruana Unión · Campus Juliaca</p>
-          <button onClick={() => setIsModalLoginOpen(true)} className="text-left text-brand-900 underline underline-offset-4 sm:text-right">
-            Acceso para personal
-          </button>
-        </div>
+      <footer className="mx-auto flex w-full max-w-5xl flex-col gap-2 px-5 pb-10 pt-4 text-[13px] text-ios-label2 sm:flex-row sm:items-center sm:justify-between sm:px-7">
+        <p>Universidad Peruana Unión · Campus Juliaca</p>
+        <button onClick={() => setIsModalLoginOpen(true)} className="text-left font-semibold text-tint sm:text-right">
+          Acceso para personal
+        </button>
       </footer>
 
       {/* Modales (se montan solo al abrirse) */}

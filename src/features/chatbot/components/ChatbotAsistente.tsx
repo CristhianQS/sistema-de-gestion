@@ -908,7 +908,7 @@ const ChatbotAsistente: React.FC = () => {
       {!isOpen && (
         <button
           onClick={handleOpen}
-          className="fixed bottom-6 right-6 z-50 w-14 h-14 bg-brand-700 rounded-full shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-110 flex items-center justify-center"
+          className="fixed bottom-6 right-6 z-50 w-14 h-14 bg-tint rounded-full shadow-lg transition-transform duration-200 hover:scale-105 active:scale-95 flex items-center justify-center"
           title="Abrir chatbot"
         >
           <svg className="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -919,14 +919,14 @@ const ChatbotAsistente: React.FC = () => {
 
       {/* Ventana del chat */}
       {isOpen && (
-        <div className="fixed bottom-6 right-6 top-[5vh] z-50 w-96 bg-white rounded-xl shadow-2xl flex flex-col overflow-hidden border border-gray-200">
+        <div className="fixed bottom-6 right-6 top-[5vh] z-50 w-96 bg-white rounded-3xl shadow-2xl flex flex-col overflow-hidden ring-1 ring-black/5">
           {/* Header verde delgado */}
-          <div className="h-2 bg-brand-700"></div>
+          
 
           {/* Encabezado */}
           <div className="bg-white px-4 py-3 border-b border-gray-200 flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-brand-700 rounded-full flex items-center justify-center">
+              <div className="w-10 h-10 bg-tint rounded-full flex items-center justify-center">
                 <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
                 </svg>
@@ -963,7 +963,7 @@ const ChatbotAsistente: React.FC = () => {
                 <div
                   className={`max-w-[75%] px-3 py-2 rounded-lg ${
                     message.type === 'user'
-                      ? 'bg-brand-700 text-white rounded-tr-none'
+                      ? 'bg-tint text-white rounded-tr-none'
                       : 'bg-white text-gray-800 rounded-tl-none shadow-md border border-gray-200'
                   }`}
                 >
@@ -1026,7 +1026,7 @@ const ChatbotAsistente: React.FC = () => {
                 <button
                   onClick={handleSend}
                   disabled={!inputValue.trim()}
-                  className="w-10 h-10 bg-brand-700 text-white rounded-full hover:shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+                  className="w-10 h-10 bg-tint text-white rounded-full hover:shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
                 >
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />

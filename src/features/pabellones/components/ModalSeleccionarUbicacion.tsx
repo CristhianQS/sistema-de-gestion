@@ -286,7 +286,7 @@ const ModalSeleccionarUbicacion: React.FC<Props> = ({ isOpen, onClose, onSelect 
                 <button
                   onClick={handleConfirm}
                   disabled={!selectedSalon}
-                  className="bg-brand-600 text-white px-6 py-2 rounded-lg hover:bg-brand-700 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="bg-brand-600 text-white px-6 py-2 rounded-lg hover:bg-tint transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   Confirmar Selección
                 </button>

@@ -239,7 +239,7 @@ const GestionAreas: React.FC = () => {
             {canEdit && (
               <button
                 onClick={handleOpenCreateModal}
-                className="flex items-center gap-2 bg-brand-700 text-white px-6 py-3 rounded-xl hover:bg-brand-800 transition-all shadow-lg"
+                className="flex items-center gap-2 bg-tint text-white px-6 py-3 rounded-xl hover:bg-tint transition-all shadow-lg"
               >
                 <Plus className="w-5 h-5" />
                 Nueva Área
@@ -302,7 +302,7 @@ const GestionAreas: React.FC = () => {
                     {canEdit && (
                       <button
                         onClick={() => setSelectedAreaForFields({ id: area.id, name: area.name })}
-                        className="w-full bg-brand-700 text-white px-4 py-2.5 rounded-lg hover:bg-brand-800 transition-all text-sm font-medium flex items-center justify-center gap-2 shadow-md"
+                        className="w-full bg-tint text-white px-4 py-2.5 rounded-lg hover:bg-tint transition-all text-sm font-medium flex items-center justify-center gap-2 shadow-md"
                       >
                         <FileText className="w-4 h-4" />
                         Gestionar Campos
@@ -342,7 +342,7 @@ const GestionAreas: React.FC = () => {
           <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
             <div className="bg-white rounded-xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
               {/* Header del Modal */}
-              <div className="bg-brand-700 text-white px-6 py-4 flex items-center justify-between rounded-t-xl">
+              <div className="bg-tint text-white px-6 py-4 flex items-center justify-between rounded-t-xl">
                 <h3 className="text-xl font-semibold flex items-center gap-2">
                   {modalMode === 'create' ? (
                     <>
@@ -494,7 +494,7 @@ const GestionAreas: React.FC = () => {
                   <button
                     type="submit"
                     disabled={saving}
-                    className="flex-1 px-4 py-3 bg-brand-700 text-white rounded-lg hover:bg-brand-800 transition-all shadow-md disabled:opacity-50 flex items-center justify-center gap-2 font-medium"
+                    className="flex-1 px-4 py-3 bg-tint text-white rounded-lg hover:bg-tint transition-all shadow-md disabled:opacity-50 flex items-center justify-center gap-2 font-medium"
                   >
                     {saving ? (
                       <>

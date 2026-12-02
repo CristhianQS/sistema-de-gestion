@@ -15,7 +15,7 @@ export default function BrandLogo({ subtitle = 'Juliaca' }: { subtitle?: string 
       {missing ? (
         <div
           aria-hidden="true"
-          className="flex h-9 w-9 items-center justify-center rounded-lg bg-white text-[11px] font-bold tracking-tight text-brand-900"
+          className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-tint text-[11px] font-bold tracking-tight text-white"
         >
           UPeU
         </div>
@@ -23,8 +23,8 @@ export default function BrandLogo({ subtitle = 'Juliaca' }: { subtitle?: string 
         <img src={LOGO_SRC} alt="" className="h-9 w-auto" onError={() => setMissing(true)} />
       )}
       <div className="leading-tight">
-        <div className="text-sm font-semibold text-white">UPeU {subtitle}</div>
-        <div className="text-[11px] text-brand-200">Universidad Peruana Unión</div>
+        <div className="text-[15px] font-semibold text-slate-900">UPeU {subtitle}</div>
+        <div className="text-xs text-ios-label2">Universidad Peruana Unión</div>
       </div>
     </div>
   );

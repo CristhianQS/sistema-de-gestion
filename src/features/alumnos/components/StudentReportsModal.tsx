@@ -101,7 +101,7 @@ const StudentReportsModal = ({ isOpen, onClose, initialCode }: StudentReportsMod
                 <button
                   type="submit"
                   disabled={loading || !studentCode.trim()}
-                  className="px-8 py-4 bg-brand-700 hover:bg-brand-800 disabled:from-gray-300 disabled:to-gray-400 disabled:cursor-not-allowed text-white font-semibold rounded-2xl transition-all flex items-center gap-2 shadow-lg hover:shadow-xl hover:scale-105 active:scale-95"
+                  className="px-8 py-4 bg-tint hover:bg-tint disabled:from-gray-300 disabled:to-gray-400 disabled:cursor-not-allowed text-white font-semibold rounded-2xl transition-all flex items-center gap-2 shadow-lg hover:shadow-xl hover:scale-105 active:scale-95"
                 >
                   {loading ? (
                     <>

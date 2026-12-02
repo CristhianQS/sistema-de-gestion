@@ -312,7 +312,7 @@ const GestionDocentes: React.FC = () => {
             {/* Botón Descargar Plantilla */}
             <button
               onClick={handleDownloadTemplate}
-              className="flex items-center space-x-2 px-4 py-2 bg-brand-600 text-white rounded-lg hover:bg-brand-700 transition-colors"
+              className="flex items-center space-x-2 px-4 py-2 bg-brand-600 text-white rounded-lg hover:bg-tint transition-colors"
             >
               <FileSpreadsheet className="w-4 h-4" />
               <span>Plantilla Excel</span>
@@ -320,7 +320,7 @@ const GestionDocentes: React.FC = () => {
 
             {/* Botón Importar */}
             {canEdit && (
-              <label className="flex items-center space-x-2 px-4 py-2 bg-brand-600 text-white rounded-lg hover:bg-brand-700 transition-colors cursor-pointer">
+              <label className="flex items-center space-x-2 px-4 py-2 bg-brand-600 text-white rounded-lg hover:bg-tint transition-colors cursor-pointer">
                 <Upload className="w-4 h-4" />
                 <span>{importing ? 'Importando...' : 'Importar Excel'}</span>
                 <input
@@ -336,7 +336,7 @@ const GestionDocentes: React.FC = () => {
             {/* Botón Exportar */}
             <button
               onClick={handleExport}
-              className="flex items-center space-x-2 px-4 py-2 bg-brand-600 text-white rounded-lg hover:bg-brand-700 transition-colors"
+              className="flex items-center space-x-2 px-4 py-2 bg-brand-600 text-white rounded-lg hover:bg-tint transition-colors"
             >
               <Download className="w-4 h-4" />
               <span>Exportar</span>

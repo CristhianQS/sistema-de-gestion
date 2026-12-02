@@ -138,9 +138,7 @@ const Conversaciones: React.FC<{ pestanas: React.ReactNode }> = ({ pestanas }) =
       <>
         {header}{pestanas}
         <div className="glass-light flex flex-col items-center rounded-md px-6 py-16 text-center">
-          <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-900 text-white">
-            <MessageCircle className="h-6 w-6" />
-          </span>
+          <MessageCircle className="h-10 w-10 text-slate-300" strokeWidth={1.25} />
           <p className="mt-4 font-medium text-slate-900">Aún no llegan mensajes</p>
           <p className="mt-1 max-w-md text-sm text-slate-600">
             Cuando alguien escriba al bot por WhatsApp aparecerá aquí. Verifica en BuilderBot que el webhook esté guardado
@@ -167,7 +165,7 @@ const Conversaciones: React.FC<{ pestanas: React.ReactNode }> = ({ pestanas }) =
                   c.telefono === seleccion ? 'bg-brand-50' : ''
                 }`}
               >
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-900 text-sm font-semibold text-white">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-tint text-sm font-semibold text-white">
                   {iniciales(c.nombre, c.telefono)}
                 </span>
                 <span className="min-w-0 flex-1">

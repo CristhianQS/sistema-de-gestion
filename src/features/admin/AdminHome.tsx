@@ -38,7 +38,7 @@ const AdminHome: React.FC = () => {
                   to={`/admin/${m.key}`}
                   className="group flex items-center gap-4 px-5 py-4 transition-colors hover:bg-white/70 focus-visible:bg-brand-50 focus-visible:outline-none"
                 >
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-brand-900 text-white"><Icon className="h-5 w-5" /></span>
+                  <Icon className="h-6 w-6 shrink-0 text-tint" strokeWidth={1.5} />
                   <span className="min-w-0 flex-1">
                     <span className="block font-medium text-slate-900">{m.label}</span>
                     <span className="block truncate text-sm text-slate-600">{m.description}</span>

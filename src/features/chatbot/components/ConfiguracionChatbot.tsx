@@ -435,7 +435,7 @@ const ConfiguracionChatbot: React.FC = () => {
         <button
           onClick={handleGuardar}
           disabled={guardando}
-          className="px-6 py-3 bg-brand-700 text-white rounded-lg hover:bg-brand-800 transition-all font-medium shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
+          className="px-6 py-3 bg-tint text-white rounded-lg hover:bg-tint transition-all font-medium shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {guardando ? 'Guardando...' : 'Guardar Cambios'}
         </button>

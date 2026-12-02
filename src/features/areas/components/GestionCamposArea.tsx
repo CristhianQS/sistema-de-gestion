@@ -539,7 +539,7 @@ const GestionCamposArea: React.FC<Props> = ({ areaId, areaName, onClose }) => {
                     <div className="flex space-x-2">
                       <button
                         onClick={() => handleOpenModal(field)}
-                        className="bg-brand-600 text-white px-4 py-2 rounded-lg hover:bg-brand-700 transition-colors text-sm font-medium"
+                        className="bg-brand-600 text-white px-4 py-2 rounded-lg hover:bg-tint transition-colors text-sm font-medium"
                       >
                         Editar
                       </button>

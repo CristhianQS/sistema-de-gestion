@@ -196,7 +196,7 @@ const ModalDetalleReporte: React.FC<Props> = ({ isOpen, onClose, reporte, onUpda
               <span className={`rounded px-2.5 py-0.5 font-medium ring-1 ring-inset ${STATUS_PILL[reporte.status]}`}>
                 {STEPS[currentStep]?.label ?? reporte.status}
               </span>
-              <span className="rounded bg-brand-900/5 px-2.5 py-0.5 font-medium text-brand-900">{reporte.area_nombre}</span>
+              <span className="rounded bg-tint-soft px-2.5 py-0.5 font-medium text-brand-900">{reporte.area_nombre}</span>
               {reporte.es_docente ? (
                 <span className="inline-flex items-center gap-1 rounded bg-amber-100 px-2.5 py-0.5 font-semibold text-amber-900">
                   <BriefcaseBusiness className="h-3.5 w-3.5" /> Docente · prioridad
@@ -242,7 +242,7 @@ const ModalDetalleReporte: React.FC<Props> = ({ isOpen, onClose, reporte, onUpda
               const current = i === currentStep;
               return (
                 <li key={s.status}>
-                  <div className={`h-1.5 rounded-full ${done ? 'bg-brand-900' : 'bg-slate-200'}`} />
+                  <div className={`h-1.5 rounded-full ${done ? 'bg-tint' : 'bg-slate-200'}`} />
                   <div className="mt-2 flex items-center gap-1.5 text-sm">
                     {done && !current ? <Check className="h-4 w-4 text-brand-900" /> : null}
                     <span className={current ? 'font-semibold text-slate-900' : done ? 'text-slate-700' : 'text-slate-400'}>
@@ -364,7 +364,7 @@ const ModalDetalleReporte: React.FC<Props> = ({ isOpen, onClose, reporte, onUpda
                       onClick={() => setSelectedTime(o.value)}
                       aria-pressed={selectedTime === o.value}
                       className={`rounded px-3.5 py-1.5 text-sm transition-colors ${
-                        selectedTime === o.value ? 'bg-brand-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                        selectedTime === o.value ? 'bg-tint text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                       }`}
                     >
                       {o.label}
@@ -385,7 +385,7 @@ const ModalDetalleReporte: React.FC<Props> = ({ isOpen, onClose, reporte, onUpda
                   <button
                     onClick={() => changeStatus('in_progress', selectedTime)}
                     disabled={!selectedTime || updating}
-                    className="rounded bg-brand-900 px-4 py-2 text-sm font-medium text-white hover:bg-brand-800 disabled:opacity-50"
+                    className="rounded bg-tint px-4 py-2 text-sm font-medium text-white hover:bg-tint disabled:opacity-50"
                   >
                     {updating ? 'Guardando…' : 'Pasar a En proceso'}
                   </button>

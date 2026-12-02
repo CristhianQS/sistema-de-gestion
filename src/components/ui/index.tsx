@@ -8,10 +8,10 @@ import { X } from 'lucide-react';
 type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'ghost';
 
 const BUTTON_STYLES: Record<ButtonVariant, string> = {
-  primary: 'bg-brand-900 text-white border border-brand-900 hover:bg-brand-800',
-  secondary: 'bg-white text-brand-900 border border-slate-400 hover:bg-slate-50',
-  danger: 'bg-white text-red-700 border border-red-300 hover:bg-red-50',
-  ghost: 'text-slate-700 hover:bg-slate-100 hover:text-slate-900',
+  primary: 'bg-tint text-white hover:bg-tint-hover',
+  secondary: 'bg-ios-fill text-tint hover:bg-[rgb(118_118_128_/_0.18)]',
+  danger: 'bg-red-50 text-ios-red hover:bg-red-100',
+  ghost: 'text-tint hover:bg-tint-soft',
 };
 
 export function Button({
@@ -23,7 +23,7 @@ export function Button({
     <button
       type="button"
       {...props}
-      className={`inline-flex items-center justify-center gap-2 rounded px-4 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${BUTTON_STYLES[variant]} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-[15px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${BUTTON_STYLES[variant]} ${className}`}
     />
   );
 }
@@ -38,10 +38,10 @@ export function PageHeader({
   actions?: React.ReactNode;
 }) {
   return (
-    <div className="mb-6 flex flex-col gap-3 border-b border-slate-300 pb-4 sm:flex-row sm:items-end sm:justify-between">
+    <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div>
-        <h1 className="font-display text-2xl font-semibold text-slate-900 sm:text-[1.75rem]">{title}</h1>
-        {description ? <p className="mt-1 text-[15px] text-slate-600">{description}</p> : null}
+        <h1 className="text-[2rem] font-bold leading-tight text-slate-900">{title}</h1>
+        {description ? <p className="mt-1 text-[15px] text-ios-label2">{description}</p> : null}
       </div>
       {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
     </div>
@@ -49,9 +49,9 @@ export function PageHeader({
 }
 
 export function Badge({ children, tone = 'brand' }: { children: React.ReactNode; tone?: 'brand' | 'gray' }) {
-  const styles = tone === 'brand' ? 'bg-brand-50 text-brand-900 border-brand-200' : 'bg-slate-100 text-slate-700 border-slate-300';
+  const styles = tone === 'brand' ? 'bg-tint-soft text-tint' : 'bg-ios-fill text-slate-700';
   return (
-    <span className={`inline-flex items-center rounded-sm border px-1.5 py-0.5 text-xs font-semibold ${styles}`}>
+    <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ${styles}`}>
       {children}
     </span>
   );
@@ -59,12 +59,12 @@ export function Badge({ children, tone = 'brand' }: { children: React.ReactNode;
 
 export function Alert({ tone, children }: { tone: 'error' | 'success' | 'info'; children: React.ReactNode }) {
   const styles = {
-    error: 'border-red-700 bg-red-50 text-red-900',
-    success: 'border-emerald-700 bg-emerald-50 text-emerald-900',
-    info: 'border-brand-700 bg-brand-50 text-brand-950',
+    error: 'border-red-200 bg-red-50 text-red-900',
+    success: 'border-emerald-200 bg-emerald-50 text-emerald-900',
+    info: 'border-brand-200 bg-brand-50 text-brand-950',
   }[tone];
   return (
-    <div role={tone === 'error' ? 'alert' : 'status'} className={`border-l-4 px-4 py-3 text-sm ${styles}`}>
+    <div role={tone === 'error' ? 'alert' : 'status'} className={`rounded-xl border px-4 py-3 text-sm ${styles}`}>
       {children}
     </div>
   );
@@ -100,16 +100,16 @@ export function Modal({
         aria-modal="true"
         aria-label={title}
         onClick={(e) => e.stopPropagation()}
-        className={`flex max-h-[90vh] w-full flex-col rounded-md border border-slate-300 bg-white shadow-2xl ${size === 'lg' ? 'max-w-3xl' : 'max-w-lg'}`}
+        className={`flex max-h-[90vh] w-full flex-col overflow-hidden rounded-3xl bg-white shadow-2xl ring-1 ring-black/5 ${size === 'lg' ? 'max-w-3xl' : 'max-w-lg'}`}
       >
-        <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
-          <h2 className="text-lg font-semibold text-slate-900">{title}</h2>
-          <button onClick={onClose} className="p-1.5 text-slate-500 hover:bg-slate-100" aria-label="Cerrar">
+        <div className="flex items-center justify-between px-6 pb-2 pt-5">
+          <h2 className="text-xl font-bold text-slate-900">{title}</h2>
+          <button onClick={onClose} className="rounded-full bg-ios-fill p-1.5 text-ios-gray hover:text-slate-700" aria-label="Cerrar">
             <X className="h-5 w-5" />
           </button>
         </div>
         <div className="overflow-y-auto px-6 py-5">{children}</div>
-        {footer ? <div className="flex justify-end gap-2 border-t border-slate-200 bg-slate-50 px-6 py-3">{footer}</div> : null}
+        {footer ? <div className="flex justify-end gap-2 px-6 pb-5 pt-3">{footer}</div> : null}
       </div>
     </div>
   );
@@ -124,4 +124,4 @@ export function Spinner() {
 }
 
 export const inputClass =
-  'w-full rounded border border-slate-400 bg-white px-3 py-2 text-[15px] text-slate-900 focus:border-brand-700 focus:outline-none focus:ring-1 focus:ring-brand-700 disabled:bg-slate-100';
+  'w-full rounded-xl border-0 bg-ios-fill px-3.5 py-2.5 text-[15px] text-slate-900 placeholder:text-ios-gray focus:bg-white focus:outline-none focus:ring-2 focus:ring-tint/40 disabled:opacity-60';

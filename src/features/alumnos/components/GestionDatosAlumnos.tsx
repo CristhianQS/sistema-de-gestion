@@ -279,7 +279,7 @@ const GestionDatosAlumnos: React.FC = () => {
         <div className="flex gap-3">
           <button
             onClick={downloadTemplate}
-            className="bg-brand-600 text-white px-4 py-2 rounded-lg hover:bg-brand-700 transition-colors font-medium flex items-center gap-2"
+            className="bg-brand-600 text-white px-4 py-2 rounded-lg hover:bg-tint transition-colors font-medium flex items-center gap-2"
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
@@ -290,7 +290,7 @@ const GestionDatosAlumnos: React.FC = () => {
             <button
               onClick={() => fileInputRef.current?.click()}
               disabled={uploading}
-              className="bg-brand-600 text-white px-4 py-2 rounded-lg hover:bg-brand-700 transition-colors font-medium flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="bg-brand-600 text-white px-4 py-2 rounded-lg hover:bg-tint transition-colors font-medium flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
@@ -470,7 +470,7 @@ const GestionDatosAlumnos: React.FC = () => {
                     <td className="px-4 py-4 whitespace-nowrap text-sm">
                       <button
                         onClick={() => setSelectedAlumno(alumno)}
-                        className="bg-brand-600 text-white px-3 py-1 rounded hover:bg-brand-700 transition-colors text-xs font-medium"
+                        className="bg-brand-600 text-white px-3 py-1 rounded hover:bg-tint transition-colors text-xs font-medium"
                       >
                         Ver Detalles
                       </button>
